@@ -225,6 +225,10 @@ export class OctokitGitHub implements GitHubPort {
     await this.octokit.rest.issues.createComment({ ...this.ref, issue_number: prNumber, body });
   }
 
+  async closePr(prNumber: number): Promise<void> {
+    await this.octokit.rest.pulls.update({ ...this.ref, pull_number: prNumber, state: 'closed' });
+  }
+
   async getTag(name: string): Promise<Tag | null> {
     const response = await orNull(this.octokit.rest.git.getRef({ ...this.ref, ref: `tags/${name}` }));
     if (!response) {

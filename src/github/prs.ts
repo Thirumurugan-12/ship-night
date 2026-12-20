@@ -69,6 +69,22 @@ export function ensureMerged(ctx: EffectContext, prNumber: number, headSha: stri
   });
 }
 
+/**
+ * Closes the release PR of a refused release that a newer version superseded, once: comment, then
+ * close. A PR already closed or merged is left alone; a crash between the two can at worst repeat
+ * the comment, never the close.
+ */
+export function ensureSuperseded(ctx: EffectContext, prNumber: number, comment: string): Promise<Ensured<string>> {
+  return ensureScopedEffect(ctx, EFFECT.superseded, {
+    find: async () => ((await ctx.github.getPr(prNumber)).state === 'closed' ? String(prNumber) : null),
+    create: async () => {
+      await ctx.github.comment(prNumber, comment);
+      await ctx.github.closePr(prNumber);
+      return String(prNumber);
+    },
+  });
+}
+
 export const REFUSED_LABEL = 'ship-night:refused';
 
 /**

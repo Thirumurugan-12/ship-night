@@ -16,7 +16,7 @@ export class SimulatedCrash extends Error {
   override readonly name = 'SimulatedCrash';
 }
 
-type WriteMethod = 'createPr' | 'markReadyAndMerge' | 'createTag' | 'createDraftRelease' | 'addLabel' | 'comment';
+type WriteMethod = 'createPr' | 'markReadyAndMerge' | 'createTag' | 'createDraftRelease' | 'addLabel' | 'comment' | 'closePr';
 
 /**
  * In-memory GitHub. `crashAfterWrite(method)` makes the next call of that write land on the
@@ -36,6 +36,7 @@ export class FakeGitHub implements GitHubPort {
     createDraftRelease: 0,
     addLabel: 0,
     comment: 0,
+    closePr: 0,
   };
   private readonly crashes = new Set<WriteMethod>();
   private nextNumber = 100;
@@ -110,6 +111,11 @@ export class FakeGitHub implements GitHubPort {
   async comment(prNumber: number, body: string): Promise<void> {
     this.comments.push({ prNumber, body });
     this.wrote('comment', undefined);
+  }
+
+  async closePr(prNumber: number): Promise<void> {
+    (await this.getPr(prNumber)).state = 'closed';
+    this.wrote('closePr', undefined);
   }
 
   async getTag(name: string): Promise<Tag | null> {

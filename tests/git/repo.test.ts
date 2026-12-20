@@ -67,6 +67,20 @@ describe('git wrapper', () => {
     await expect(git.push(worktree, 'release/v1.1.0')).rejects.toThrow(/git push/);
   });
 
+  it('with fresh, rebuilds the worktree from main, and a forced push overwrites the diverged release branch', async () => {
+    writeFileSync(join(worktree, 'leftover.txt'), 'from the refused attempt');
+    await git.addWorktree(clone, worktree, 'release/v1.1.0', 'origin/main', { fresh: true });
+    expect(existsSync(join(worktree, 'leftover.txt'))).toBe(false);
+    expect(await git.headSha(worktree)).toBe(await git.revParse(clone, 'origin/main'));
+    expect(rawGit(worktree, 'branch', '--show-current')).toBe('release/v1.1.0');
+
+    writeFileSync(join(worktree, 'CHANGELOG.md'), '# Changelog\n\n## v1.1.0\n\n- rebuilt\n');
+    const sha = await git.commitAll(worktree, 'chore(release): v1.1.0', ['CHANGELOG.md']);
+    await expect(git.push(worktree, 'release/v1.1.0')).rejects.toThrow(/git push/);
+    await git.push(worktree, 'release/v1.1.0', { force: true });
+    await expect(git.remoteBranchSha(worktree, 'release/v1.1.0')).resolves.toBe(sha);
+  });
+
   it('rejects branch names that look like options or force refspecs', async () => {
     await expect(git.push(worktree, '+release/v1.1.0')).rejects.toThrow(/unusual branch/);
     await expect(git.push(worktree, '--force')).rejects.toThrow(/unusual branch/);

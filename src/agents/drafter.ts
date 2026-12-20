@@ -4,6 +4,7 @@ import { RefusedError } from '../errors.js';
 import { EFFECT, ensureScopedEffect } from '../github/context.js';
 import type { Git } from '../git/repo.js';
 import { isRecord } from '../json.js';
+import { findEffect, replaceEffect } from '../ledger/effects.js';
 import type { Ledger } from '../ledger/store.js';
 import { writeArtifact, type RunContext } from './artifacts.js';
 import { describeOutside, runScoped, type CodeWorker } from './code-worker.js';
@@ -114,14 +115,29 @@ export function buildChangelogPrompt(input: ChangelogPromptInput): string {
   ].join('\n');
 }
 
-/** Step 2: worktree + branch `release/vX.Y.Z`, from the remote branch if it exists, else from main. */
-export async function prepareBranch(deps: DrafterDeps, version: string): Promise<BranchCheckout> {
+export interface BranchOptions {
+  /**
+   * Rebuild the branch from main in a fresh worktree, ignoring any local worktree or remote branch
+   * left by an earlier (refused) attempt at this version. Used when a release is re-opened.
+   */
+  rebuild?: boolean;
+}
+
+/**
+ * Step 2: worktree + branch `release/vX.Y.Z`, from the remote branch if it exists, else from main.
+ * With `rebuild`, always from main in a fresh worktree.
+ */
+export async function prepareBranch(deps: DrafterDeps, version: string, options: BranchOptions = {}): Promise<BranchCheckout> {
   const branch = releaseBranch(version);
   const worktree = join(deps.worktreesDir, `v${version}`);
+  const main = `origin/${deps.baseBranch ?? 'main'}`;
   await deps.git.fetch(deps.repoDir);
+  if (options.rebuild) {
+    await deps.git.addWorktree(deps.repoDir, worktree, branch, main, { fresh: true });
+    return { branch, worktree };
+  }
   const onRemote = await deps.git.remoteBranchSha(deps.repoDir, branch);
-  const startPoint = onRemote ? `origin/${branch}` : `origin/${deps.baseBranch ?? 'main'}`;
-  await deps.git.addWorktree(deps.repoDir, worktree, branch, startPoint);
+  await deps.git.addWorktree(deps.repoDir, worktree, branch, onRemote ? `origin/${branch}` : main);
   return { branch, worktree };
 }
 
@@ -161,8 +177,22 @@ export async function writeChangelog(
 
 const commitMessage = (version: string): string => `chore(release): v${version}`;
 
-/** Step 4: push the branch once; a remote already at our commit counts as pushed. Never forces. */
-export async function pushBranch(deps: DrafterDeps, version: string, checkout: BranchCheckout, commitSha: string): Promise<void> {
+/**
+ * Step 4: push the branch once; a remote already at our commit counts as pushed. Never forces,
+ * except with `rebuild`: then the crew's own branch (left at an older, refused sha) is force-updated
+ * to `commitSha` and the ledger's push record is pointed at it.
+ */
+export async function pushBranch(
+  deps: DrafterDeps,
+  version: string,
+  checkout: BranchCheckout,
+  commitSha: string,
+  options: BranchOptions = {},
+): Promise<void> {
+  if (options.rebuild) {
+    await forcePushOnce(deps, version, checkout, commitSha);
+    return;
+  }
   await ensureScopedEffect({ ledger: deps.ledger, repo: deps.repo, version }, EFFECT.branchPush, {
     find: async () => ((await deps.git.remoteBranchSha(checkout.worktree, checkout.branch)) === commitSha ? commitSha : null),
     create: async () => {
@@ -170,6 +200,17 @@ export async function pushBranch(deps: DrafterDeps, version: string, checkout: B
       return commitSha;
     },
   });
+}
+
+async function forcePushOnce(deps: DrafterDeps, version: string, checkout: BranchCheckout, commitSha: string): Promise<void> {
+  const target = { repo: deps.repo, version, type: EFFECT.branchPush };
+  if (findEffect(deps.ledger, target)?.externalId === commitSha) {
+    return;
+  }
+  if ((await deps.git.remoteBranchSha(checkout.worktree, checkout.branch)) !== commitSha) {
+    await deps.git.push(checkout.worktree, checkout.branch, { force: true });
+  }
+  replaceEffect(deps.ledger, target, commitSha);
 }
 
 /** Steps 2-4 in order; writes `draft.json`. */

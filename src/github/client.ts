@@ -84,6 +84,8 @@ export interface GitHubPort {
   getPr(prNumber: number): Promise<PullRequest>;
   addLabel(prNumber: number, label: string): Promise<void>;
   comment(prNumber: number, body: string): Promise<void>;
+  /** Closes the PR without merging it. */
+  closePr(prNumber: number): Promise<void>;
   getTag(name: string): Promise<Tag | null>;
   /** Creates the lightweight ref `refs/tags/<name>` at `sha`. */
   createTag(name: string, sha: string): Promise<Tag>;

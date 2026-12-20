@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import {
   AgentWorkflowRunner,
@@ -27,9 +27,12 @@ import { loadBriefData, writeMorningBrief } from './brief/morning.js';
 import { RefusedError } from './errors.js';
 import { writeJsonAtomic } from './fs/atomic.js';
 import type { GitHubPort } from './github/client.js';
+import { EFFECT } from './github/context.js';
+import { ensureSuperseded } from './github/prs.js';
 import type { Git } from './git/repo.js';
 import { isRecord } from './json.js';
-import { RELEASE_STEPS, releaseIdFor, type Ledger, type Release, type ReleaseStatus, type StepName } from './ledger/store.js';
+import { findEffect } from './ledger/effects.js';
+import { RELEASE_STEPS, releaseIdFor, type Ledger, type Release, type ReleaseBasis, type ReleaseStatus, type StepName } from './ledger/store.js';
 import { JSON_LOG_FILE, type Logger } from './log/logger.js';
 import type { SonarPort } from './sonar/client.js';
 
@@ -111,6 +114,29 @@ function toJson(value: unknown): JsonValue {
 }
 
 const errorMessage = (error: unknown): string => (error instanceof Error ? error.message : String(error));
+
+const sha7 = (sha: string | null | undefined): string => (sha ? sha.slice(0, 7) : 'unknown');
+
+/**
+ * Whether main has moved since a release was planned: different merged PRs, or a different head.
+ * A release without a recorded basis (an older ledger row) counts as moved.
+ */
+export function hasMoved(before: ReleaseBasis | null, now: ReleaseBasis): boolean {
+  if (!before) {
+    return true;
+  }
+  const samePrs = before.prs.length === now.prs.length && now.prs.every((pr) => before.prs.includes(pr));
+  const headMoved = before.headSha !== null && now.headSha !== null && before.headSha !== now.headSha;
+  return !samePrs || headMoved;
+}
+
+function describeNewMerges(before: ReleaseBasis | null, now: ReleaseBasis): string {
+  if (!before) {
+    return 'basis unknown';
+  }
+  const added = now.prs.filter((pr) => !before.prs.includes(pr)).length;
+  return added === 0 ? 'no new merged PRs' : `+${added} merged PR${added === 1 ? '' : 's'}`;
+}
 
 export function checkpointFileName(releaseId: string): string {
   return `${releaseId.replace(/[^\w.@-]/g, '_')}.json`;
@@ -392,24 +418,89 @@ export class Crew {
     if (this.currentReleaseId) {
       return this.runStep('scout.plan', async () => {
         const plan = await scout({ ...this.ports, repoDir: this.config.repoDir, run });
+        const release = this.requireRelease();
+        if (plan.nextVersion === release.version) {
+          ledger.upsertRelease({ repo: release.repo, version: release.version, baseTag: plan.baseTag ?? '', basis: await this.basisOf(plan) });
+          await this.supersedeOlderRefusals(release.version);
+        }
         return { detail: plan, summary: plan.reason };
       });
     }
     logger.log({ agent: 'scout', step: 'scout.plan', stepNo: 1, status: 'running', message: `1 of ${TOTAL_STEPS} started` });
     const plan = await scout({ ...this.ports, repoDir: this.config.repoDir, run });
-    if (plan.nextVersion === null) {
+    const version = plan.nextVersion;
+    if (version === null) {
       logger.log({ agent: 'scout', status: 'done', detail: plan, message: 'nothing to release' });
       return { release: false, reason: plan.reason };
     }
-    const existing = ledger.getRelease(releaseIdFor(this.config.repo, plan.nextVersion));
+    const basis = await this.basisOf(plan);
+    const existing = ledger.getRelease(releaseIdFor(this.config.repo, version));
     if (existing && existing.status !== 'active') {
-      const reason = `v${plan.nextVersion} is already ${existing.status}; waiting for new merges`;
-      logger.log({ agent: 'scout', status: 'done', releaseId: existing.releaseId, message: reason });
-      return { release: false, reason };
+      // A shipped release is never re-opened (its tag exists); a refused one only once main has moved.
+      if (existing.status === 'shipped' || !hasMoved(existing.basis, basis)) {
+        const reason = `v${version} is already ${existing.status}; waiting for new merges`;
+        logger.log({ agent: 'scout', status: 'done', releaseId: existing.releaseId, message: reason });
+        return { release: false, reason };
+      }
+      this.reopen(existing, basis);
+    } else {
+      const release = ledger.upsertRelease({ repo: this.config.repo, version, baseTag: plan.baseTag ?? '', basis });
+      this.currentReleaseId = release.releaseId;
     }
-    const release = ledger.upsertRelease({ repo: this.config.repo, version: plan.nextVersion, baseTag: plan.baseTag ?? '' });
-    this.currentReleaseId = release.releaseId;
-    return this.runStep('scout.plan', async () => ({ detail: plan, summary: plan.reason }), false);
+    return this.runStep(
+      'scout.plan',
+      async () => {
+        await this.supersedeOlderRefusals(version);
+        return { detail: plan, summary: plan.reason };
+      },
+      false,
+    );
+  }
+
+  /** Main's head (as fetched by Scout) and the merged PRs the plan covers. */
+  private async basisOf(plan: Plan): Promise<ReleaseBasis> {
+    const headSha = await this.ports.git.revParse(this.config.repoDir, `origin/${this.config.baseBranch ?? 'main'}`);
+    return { headSha, prs: plan.prs.map((pr) => pr.number) };
+  }
+
+  /**
+   * Makes a refused release active again on the new basis: its checkpoint is dropped first (so a
+   * kill right after cannot resume a finished workflow), then every step goes back to pending.
+   */
+  private reopen(release: Release, basis: ReleaseBasis): void {
+    rmSync(this.checkpointPath(release.releaseId), { force: true });
+    const reopened = this.ports.ledger.reopenRelease(release.releaseId, basis);
+    this.currentReleaseId = reopened.releaseId;
+    this.ports.logger.log({
+      agent: 'scout',
+      step: 'scout.plan',
+      stepNo: 1,
+      releaseId: reopened.releaseId,
+      status: 'running',
+      detail: { before: release.basis, after: basis },
+      message: `re-opening v${release.version}: ${release.status} at ${sha7(release.basis?.headSha)}, main is now ${sha7(basis.headSha)} (${describeNewMerges(release.basis, basis)})`,
+    });
+  }
+
+  /**
+   * Closes the still-open release PRs of refused releases that `version` supersedes, each with a
+   * comment naming the new release. Idempotent (an effect per old release); old releases stay refused.
+   */
+  private async supersedeOlderRefusals(version: string): Promise<void> {
+    const { ledger, github, logger } = this.ports;
+    const older = ledger.listReleases(this.config.repo).filter((release) => release.status === 'refused' && release.version !== version);
+    for (const old of older) {
+      const pr = findEffect(ledger, { repo: this.config.repo, version: old.version, type: EFFECT.releasePr });
+      if (!pr) {
+        continue;
+      }
+      const prNumber = Number(pr.externalId);
+      const comment = `Superseded by v${version}: new merges into ${this.config.baseBranch ?? 'main'} changed the next release from v${old.version} to v${version}. Ship Night is closing this PR; the v${version} release PR replaces it.`;
+      const { source } = await ensureSuperseded({ ledger, github, repo: this.config.repo, version: old.version }, prNumber, comment);
+      if (source !== 'ledger') {
+        logger.log({ agent: 'shipper', step: 'scout.plan', releaseId: old.releaseId, status: 'done', message: `closed PR #${prNumber} of refused v${old.version}: superseded by v${version}` });
+      }
+    }
   }
 
   private drafterDeps(run: RunContext): DrafterDeps {
@@ -440,8 +531,13 @@ export class Crew {
     return this.requireRelease().version;
   }
 
+  /** A re-opened release rebuilds its branch from main and force-updates the crew's own remote branch. */
+  private rebuild(): boolean {
+    return this.requireRelease().reopenedAt !== null;
+  }
+
   private async branchStep(run: RunContext): Promise<StepOutcome> {
-    const checkout = await prepareBranch(this.drafterDeps(run), this.version());
+    const checkout = await prepareBranch(this.drafterDeps(run), this.version(), { rebuild: this.rebuild() });
     return { detail: checkout, summary: `${checkout.branch} at ${checkout.worktree}` };
   }
 
@@ -457,7 +553,7 @@ export class Crew {
     const checkout = this.detail<BranchCheckout>('drafter.branch');
     const written = this.detail<{ commitSha: string; tirion: TirionRun | null }>('drafter.changelog');
     const version = this.version();
-    await pushBranch(this.drafterDeps(run), version, checkout, written.commitSha);
+    await pushBranch(this.drafterDeps(run), version, checkout, written.commitSha, { rebuild: this.rebuild() });
     const draft: Draft = { version, ...checkout, commitSha: written.commitSha, tirion: written.tirion };
     writeArtifact(run, 'draft.json', draft);
     return { detail: draft, summary: `pushed ${draft.branch} at ${draft.commitSha.slice(0, 12)}` };

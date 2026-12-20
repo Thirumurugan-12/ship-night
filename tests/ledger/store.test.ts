@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { RELEASE_STEPS, idemKey, openLedger, type Ledger } from '../../src/ledger/store.js';
 
@@ -98,6 +99,33 @@ describe('ledger store', () => {
     expect(ledger.getRelease(releaseId)?.status).toBe('active');
   });
 
+  it('records the basis of a plan and refreshes it on upsert', () => {
+    expect(ledger.getRelease(releaseId)).toMatchObject({ basis: null, reopenedAt: null });
+    ledger.upsertRelease({ repo: REPO, version: '1.6.0', baseTag: 'v1.5.4', basis: { headSha: 'abc', prs: [29, 27] } });
+    expect(ledger.getRelease(releaseId)?.basis).toEqual({ headSha: 'abc', prs: [27, 29] });
+    ledger.upsertRelease({ repo: REPO, version: '1.6.0', baseTag: 'v1.5.4' });
+    expect(ledger.getRelease(releaseId)?.basis).toEqual({ headSha: 'abc', prs: [27, 29] });
+  });
+
+  it('re-opens a refused release: active again on the new basis, every step pending', () => {
+    ledger.beginStep(releaseId, 'scout.plan', 1);
+    ledger.completeStep(releaseId, 'scout.plan', { plan: 1 });
+    ledger.beginStep(releaseId, 'prover.verify', 6);
+    ledger.refuseStep(releaseId, 'prover.verify', { reason: 'tests fail' });
+
+    const reopened = ledger.reopenRelease(releaseId, { headSha: 'def', prs: [27, 29] });
+    expect(reopened).toMatchObject({ status: 'active', basis: { headSha: 'def', prs: [27, 29] } });
+    expect(reopened.reopenedAt).not.toBeNull();
+    expect(ledger.getSteps(releaseId).every((step) => step.status === 'pending' && step.attempt === 0 && step.detail === null)).toBe(true);
+    expect(ledger.getActiveRelease(REPO)?.releaseId).toBe(releaseId);
+  });
+
+  it('never re-opens a shipped release', () => {
+    ledger.setReleaseStatus(releaseId, 'shipped');
+    expect(() => ledger.reopenRelease(releaseId, { headSha: 'def', prs: [] })).toThrow(/shipped/);
+    expect(ledger.getRelease(releaseId)?.status).toBe('shipped');
+  });
+
   it('returns the newest active release of a repo', () => {
     ledger.upsertRelease({ repo: REPO, version: '1.7.0', baseTag: 'v1.6.0' });
     expect(ledger.getActiveRelease(REPO)?.version).toBe('1.7.0');
@@ -106,6 +134,25 @@ describe('ledger store', () => {
 });
 
 describe('ledger on disk', () => {
+  it('adds the basis columns to a ledger written before them; old rows read as basis unknown', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'ship-night-ledger-'));
+    try {
+      const path = join(dir, 'ledger.db');
+      const old = new DatabaseSync(path);
+      old.exec(`create table releases (release_id text primary key, repo text, version text, base_tag text, status text, created_at text, updated_at text);
+        insert into releases values ('${REPO}@v1.6.0', '${REPO}', '1.6.0', 'v1.5.4', 'refused', 't', 't');`);
+      old.close();
+
+      const ledger = openLedger(path);
+      expect(ledger.getRelease(`${REPO}@v1.6.0`)).toMatchObject({ status: 'refused', basis: null, reopenedAt: null });
+      ledger.close();
+      // Opening again finds the columns in place.
+      openLedger(path).close();
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
   it('persists across reopen in WAL mode', () => {
     const dir = mkdtempSync(join(tmpdir(), 'ship-night-ledger-'));
     try {

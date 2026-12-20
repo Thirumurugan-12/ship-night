@@ -1,4 +1,5 @@
-import type { Git } from '../../src/git/repo.js';
+import { rmSync } from 'node:fs';
+import type { Git, PushOptions, WorktreeOptions } from '../../src/git/repo.js';
 
 /**
  * In-memory git for agent tests. Code workers "edit" a file by calling `touch`; commits take
@@ -11,7 +12,11 @@ export class FakeGit implements Git {
   commits: { sha: string; message: string; files: string[] }[] = [];
   pushes: string[] = [];
   reverted: string[] = [];
+  forcePushes: string[] = [];
   worktrees: { path: string; branch: string; startPoint: string }[] = [];
+  freshWorktrees: string[] = [];
+  /** What `revParse` resolves, e.g. `origin/main`; unknown revs resolve to themselves. */
+  refs = new Map<string, string>();
 
   touch(...files: string[]): void {
     files.forEach((file) => this.dirty.add(file));
@@ -21,8 +26,16 @@ export class FakeGit implements Git {
 
   async fetch(): Promise<void> {}
 
-  async addWorktree(_dir: string, path: string, branch: string, startPoint: string): Promise<void> {
+  async addWorktree(_dir: string, path: string, branch: string, startPoint: string, options: WorktreeOptions = {}): Promise<void> {
+    if (options.fresh) {
+      // A fresh worktree starts at the start point: nothing from an earlier attempt survives.
+      rmSync(path, { recursive: true, force: true });
+      this.head = this.refs.get(startPoint) ?? this.head;
+    }
     this.worktrees.push({ path, branch, startPoint });
+    if (options.fresh) {
+      this.freshWorktrees.push(path);
+    }
   }
 
   async removeWorktree(): Promise<void> {}
@@ -46,9 +59,12 @@ export class FakeGit implements Git {
     return this.head;
   }
 
-  async push(_cwd: string, branch: string): Promise<void> {
+  async push(_cwd: string, branch: string, options: PushOptions = {}): Promise<void> {
     this.remote.set(branch, this.head);
     this.pushes.push(branch);
+    if (options.force) {
+      this.forcePushes.push(branch);
+    }
   }
 
   async remoteBranchSha(_cwd: string, branch: string): Promise<string | null> {
@@ -67,7 +83,7 @@ export class FakeGit implements Git {
   }
 
   async revParse(_cwd: string, rev: string): Promise<string | null> {
-    return rev;
+    return this.refs.get(rev) ?? rev;
   }
 
   async commitTime(): Promise<Date> {

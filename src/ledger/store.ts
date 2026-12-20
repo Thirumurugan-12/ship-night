@@ -19,12 +19,24 @@ export type StepName = (typeof RELEASE_STEPS)[number];
 export type StepStatus = 'pending' | 'running' | 'done' | 'failed' | 'refused';
 export type ReleaseStatus = 'active' | 'shipped' | 'refused';
 
+/** What a release plan was based on: main's head when Scout planned it and the merged PRs it covers. */
+export interface ReleaseBasis {
+  /** Main's head sha at planning time, or null when it could not be resolved. */
+  headSha: string | null;
+  /** Numbers of the merged PRs in the plan, ascending. */
+  prs: number[];
+}
+
 export interface Release {
   releaseId: string;
   repo: string;
   version: string;
   baseTag: string;
   status: ReleaseStatus;
+  /** Null for rows written before the basis was recorded: treat as unknown (stale). */
+  basis: ReleaseBasis | null;
+  /** When the release was last re-opened after a refusal, or null if never. */
+  reopenedAt: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -64,6 +76,24 @@ create table if not exists effects (
 );
 `;
 
+/** Columns added after the first schema, with their types: added to older ledgers on open. */
+const RELEASE_MIGRATIONS: readonly [column: string, type: string][] = [
+  ['basis_sha', 'text'],
+  ['basis_prs', 'text'],
+  ['reopened_at', 'text'],
+];
+
+function migrate(db: DatabaseSync): void {
+  const columns = new Set(db.prepare('pragma table_info(releases)').all().map((row) => String(row.name)));
+  for (const [column, type] of RELEASE_MIGRATIONS) {
+    if (!columns.has(column)) {
+      db.exec(`alter table releases add column ${column} ${type}`);
+    }
+  }
+}
+
+const normalizePrs = (prs: readonly number[]): number[] => [...new Set(prs)].sort((a, b) => a - b);
+
 /** sha256(repo|version|name): the key of a step (name = step) or of an effect (name = effect type). */
 export function idemKey(repo: string, version: string, name: string): string {
   return createHash('sha256').update(`${repo}|${version}|${name}`).digest('hex');
@@ -80,6 +110,7 @@ export function openLedger(path: string, options: LedgerOptions = {}): Ledger {
   const db = new DatabaseSync(path);
   db.exec('pragma journal_mode = wal; pragma synchronous = full;');
   db.exec(SCHEMA);
+  migrate(db);
   return new Ledger(db, options.now ?? (() => new Date()));
 }
 
@@ -105,6 +136,16 @@ function integer(row: Row, column: string): number {
   return Number(value);
 }
 
+function toBasis(row: Row): ReleaseBasis | null {
+  const prs = row.basis_prs;
+  if (typeof prs !== 'string') {
+    return null;
+  }
+  const parsed: unknown = JSON.parse(prs);
+  const numbers = Array.isArray(parsed) ? parsed.filter((value): value is number => typeof value === 'number') : [];
+  return { headSha: typeof row.basis_sha === 'string' ? row.basis_sha : null, prs: numbers };
+}
+
 function toRelease(row: Row): Release {
   return {
     releaseId: text(row, 'release_id'),
@@ -112,6 +153,8 @@ function toRelease(row: Row): Release {
     version: text(row, 'version'),
     baseTag: text(row, 'base_tag'),
     status: text(row, 'status') as ReleaseStatus,
+    basis: toBasis(row),
+    reopenedAt: typeof row.reopened_at === 'string' ? row.reopened_at : null,
     createdAt: text(row, 'created_at'),
     updatedAt: text(row, 'updated_at'),
   };
@@ -164,19 +207,25 @@ export class Ledger {
 
   /**
    * Creates the release (status `active`) with all eight steps `pending`, or refreshes its
-   * base tag if it already exists. Existing step progress is never touched.
+   * base tag (and basis, when given) if it already exists. Existing step progress is never touched.
    */
-  upsertRelease(input: { repo: string; version: string; baseTag: string }): Release {
+  upsertRelease(input: { repo: string; version: string; baseTag: string; basis?: ReleaseBasis }): Release {
     const releaseId = releaseIdFor(input.repo, input.version);
     const now = this.timestamp();
+    const basisSha = input.basis ? input.basis.headSha : null;
+    const basisPrs = input.basis ? JSON.stringify(normalizePrs(input.basis.prs)) : null;
     this.transaction(() => {
       this.db
         .prepare(
-          `insert into releases (release_id, repo, version, base_tag, status, created_at, updated_at)
-           values (?, ?, ?, ?, 'active', ?, ?)
-           on conflict (release_id) do update set base_tag = excluded.base_tag, updated_at = excluded.updated_at`,
+          `insert into releases (release_id, repo, version, base_tag, status, basis_sha, basis_prs, created_at, updated_at)
+           values (?, ?, ?, ?, 'active', ?, ?, ?, ?)
+           on conflict (release_id) do update set
+             base_tag = excluded.base_tag,
+             basis_sha = case when excluded.basis_prs is null then basis_sha else excluded.basis_sha end,
+             basis_prs = coalesce(excluded.basis_prs, basis_prs),
+             updated_at = excluded.updated_at`,
         )
-        .run(releaseId, input.repo, input.version, input.baseTag, now, now);
+        .run(releaseId, input.repo, input.version, input.baseTag, basisSha, basisPrs, now, now);
       const insertStep = this.db.prepare(
         `insert into steps (idem_key, release_id, step, step_no, status, attempt)
          values (?, ?, ?, ?, 'pending', 0)
@@ -211,6 +260,34 @@ export class Ledger {
       .prepare('select * from releases where repo = ? order by created_at, rowid')
       .all(repo)
       .map(toRelease);
+  }
+
+  /**
+   * Makes a refused release `active` again on a new basis: every step goes back to `pending`
+   * (attempts and details cleared) so all eight run again. Effects rows are kept, so the release
+   * PR is reused. A shipped release is never re-opened: its tag exists.
+   */
+  reopenRelease(releaseId: string, basis: ReleaseBasis): Release {
+    this.transaction(() => {
+      const release = this.requireRelease(releaseId);
+      if (release.status === 'shipped') {
+        throw new Error(`Release ${releaseId} is shipped and cannot be re-opened`);
+      }
+      const now = this.timestamp();
+      this.db
+        .prepare(
+          `update releases set status = 'active', basis_sha = ?, basis_prs = ?, reopened_at = ?, updated_at = ?
+           where release_id = ?`,
+        )
+        .run(basis.headSha, JSON.stringify(normalizePrs(basis.prs)), now, now, releaseId);
+      this.db
+        .prepare(
+          `update steps set status = 'pending', attempt = 0, started_at = null, finished_at = null, detail = null
+           where release_id = ?`,
+        )
+        .run(releaseId);
+    });
+    return this.requireRelease(releaseId);
   }
 
   setReleaseStatus(releaseId: string, status: ReleaseStatus): void {

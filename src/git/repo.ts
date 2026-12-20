@@ -134,13 +134,26 @@ export interface GitOptions {
   onRetry?: (message: string) => void;
 }
 
+export interface WorktreeOptions {
+  /** Start over: drop the existing worktree and reset the branch to the start point. */
+  fresh?: boolean;
+}
+
+export interface PushOptions {
+  /** Overwrite the remote branch with the local tip (a fixed sha, so a retry is still idempotent). */
+  force?: boolean;
+}
+
 /** The git plumbing Ship Night runs around Tirion's edits. Paths are relative to the repo root. */
 export interface Git {
   /** Clones `repoUrl` into `dir` unless `dir` already holds a repository. */
   ensureClone(repoUrl: string, dir: string): Promise<void>;
   fetch(dir: string): Promise<void>;
-  /** Checks out `branch` at `path`, creating the branch from `startPoint` if needed; reuses an existing worktree. */
-  addWorktree(dir: string, path: string, branch: string, startPoint: string): Promise<void>;
+  /**
+   * Checks out `branch` at `path`, creating the branch from `startPoint` if needed; reuses an existing worktree.
+   * With `fresh`, any existing worktree at `path` is removed and `branch` is reset to `startPoint`.
+   */
+  addWorktree(dir: string, path: string, branch: string, startPoint: string, options?: WorktreeOptions): Promise<void>;
   removeWorktree(dir: string, path: string): Promise<void>;
   /** Checks `sha` out into a temporary detached worktree for the duration of `work`. */
   withDetachedWorktree<T>(dir: string, sha: string, work: (path: string) => Promise<T> | T): Promise<T>;
@@ -148,8 +161,11 @@ export interface Git {
   diffNameOnly(cwd: string): Promise<string[]>;
   /** Commits every change, or only `paths` when given; returns the new sha, or null when nothing changed. */
   commitAll(cwd: string, message: string, paths?: readonly string[]): Promise<string | null>;
-  /** Pushes `branch` to the remote. Never forces: a diverged remote makes this throw. */
-  push(cwd: string, branch: string): Promise<void>;
+  /**
+   * Pushes `branch` to the remote. Never forces unless `force` is set (only for a release branch the
+   * crew rebuilds itself): otherwise a diverged remote makes this throw.
+   */
+  push(cwd: string, branch: string, options?: PushOptions): Promise<void>;
   remoteBranchSha(cwd: string, branch: string): Promise<string | null>;
   /** Puts `paths` back to HEAD; untracked ones are deleted. */
   revertPaths(cwd: string, paths: readonly string[]): Promise<void>;
@@ -182,7 +198,8 @@ export function createGit(options: GitOptions = {}): Git {
 
   /**
    * A network command, retried on a timeout or a transient error. Every retry is idempotent: fetch
-   * and ls-remote only read, a push sends a fixed sha to a fixed ref (never forced), and a clone
+   * and ls-remote only read, a push sends a fixed sha to a fixed ref (forced only when the crew
+   * rebuilds its own release branch, which is still idempotent), and a clone
    * starts again from an empty directory (`beforeAttempt`).
    */
   const runNetwork = async (args: readonly string[], cwd: string, beforeAttempt?: () => void): Promise<string> => {
@@ -232,10 +249,20 @@ export function createGit(options: GitOptions = {}): Git {
       await run(['fetch', '--quiet', '--prune', '--tags', remote], dir);
     },
 
-    async addWorktree(dir, path, branch, startPoint) {
+    async addWorktree(dir, path, branch, startPoint, options = {}) {
       assertPlainBranch(branch);
       await run(['worktree', 'prune'], dir);
-      if ((await worktreePaths(dir)).includes(canonical(path))) {
+      const exists = (await worktreePaths(dir)).includes(canonical(path));
+      if (options.fresh) {
+        if (exists) {
+          await run(['worktree', 'remove', '--force', resolve(path)], dir);
+        }
+        rmSync(resolve(path), { recursive: true, force: true });
+        mkdirSync(dirname(resolve(path)), { recursive: true });
+        await run(['worktree', 'add', '--quiet', '-B', branch, resolve(path), startPoint], dir);
+        return;
+      }
+      if (exists) {
         return;
       }
       mkdirSync(dirname(resolve(path)), { recursive: true });
@@ -279,9 +306,10 @@ export function createGit(options: GitOptions = {}): Git {
       return git.headSha(cwd);
     },
 
-    async push(cwd, branch) {
+    async push(cwd, branch, options = {}) {
       assertPlainBranch(branch);
-      await run(['push', '--quiet', remote, `refs/heads/${branch}:refs/heads/${branch}`], cwd);
+      const refspec = `refs/heads/${branch}:refs/heads/${branch}`;
+      await run(['push', '--quiet', remote, options.force ? `+${refspec}` : refspec], cwd);
     },
 
     async remoteBranchSha(cwd, branch) {

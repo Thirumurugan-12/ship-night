@@ -54,6 +54,8 @@ State lives in SQLite at `state/ledger.db` (use Node's built-in `node:sqlite` `D
 create table if not exists releases (
   release_id text primary key,  -- repo@vX.Y.Z
   repo text, version text, base_tag text, status text,  -- active | shipped | refused
+  basis_sha text, basis_prs text,  -- main's head and merged PR numbers (JSON) the plan was based on; null = unknown
+  reopened_at text,                -- set when a refused release is re-opened
   created_at text, updated_at text
 );
 create table if not exists steps (
@@ -80,6 +82,8 @@ create table if not exists effects (
 | create draft release | release for tag exists (including drafts)? | reuse |
 
 A step is marked `running` (with attempt+1) before it starts and `done` only after its effect is recorded. On restart, a `running` step is re-entered and relies on the remote checks above.
+
+**Refused releases and new merges.** Scout records each release's basis (main's head sha and the merged PR numbers in the plan). When Scout plans a version that is already `refused`: if main has not moved since that basis, the crew logs `vX.Y.Z is already refused; waiting for new merges` and stops; if it has moved (or the basis is unknown, as on rows written before it was recorded), the release is re-opened: its checkpoint is dropped, it becomes `active` on the new basis, all eight steps go back to `pending`, and the log says `re-opening vX.Y.Z: refused at <sha7>, main is now <sha7> (+N merged PRs)`. Effects rows are kept, so the open release PR is reused; the branch is rebuilt from main in a fresh worktree, Tirion rewrites the changelog for the new PR set, and the crew force-updates its own release branch to the new commit. A `shipped` release is never re-opened. When new merges change the version instead, the old release stays `refused` and the new one supersedes it: the old release PR is closed with a comment naming the new version (effect `superseded_notice`).
 
 **Single-writer lock:** `runs/.lock` (JSON: pid, host, started_at, heartbeat_at), created with an exclusive open (`wx`). Heartbeat every 15 s. A lock whose heartbeat is older than 60 s, or whose pid is not alive on this host, is stale and is taken over (log the takeover). Release the lock on clean exit and on SIGINT/SIGTERM.
 

@@ -10,6 +10,7 @@ export const EFFECT = {
   tag: 'tag',
   draftRelease: 'draft_release',
   refusal: 'refusal_notice',
+  superseded: 'superseded_notice',
 } as const;
 
 export type EffectType = (typeof EFFECT)[keyof typeof EFFECT];
