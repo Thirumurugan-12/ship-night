@@ -1,0 +1,14 @@
+node_modules/
+dist/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+!runs/night-shift.log
+.DS_Store
+.scannerwork/
+state/*.db
+state/*.db-*
+runs/.lock
+.omega/
