@@ -1,0 +1,10 @@
+{
+  "version": "2.1.1",
+  "branch": "release/v2.1.1",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.1.1",
+  "commitSha": "07bd9a66432e8ac7b7426196a17863e7b067d5df",
+  "tirion": {
+    "sessionId": "sess_320597254389d8a3",
+    "summary": "Release prep for v2.1.1 is done, touching only the two allowed files.\n\n- **CHANGELOG.md:** Added a `## v2.1.1` section above v2.1.0 with the compare link, then:\n  - `### 🩹 Fixes`: #42, withBase/withoutBase false prefix matches\n  - `### 🏡 Chore`: #41, update all non-major dependencies\n- **package.json:** `version` changed from `2.1.0` to `2.1.1`. Nothing else changed.\n\nVerification: `package.json` parses as valid JSON. I did not re-read the changelog after editing; nothing in the build or lint reads it, and the edit output shows the change.\n\nAssumptions:\n- I used the PR numbers and classifications you gave (#41 chore, #42 fix). The titles carry `(#312)` and `(#313)`, which I ignored in favour of the PR link numbers.\n- The #42 bullet title was reworded to the changelogen style (`**withBase, withoutBase:** Prevent false prefix matches`).\n- No breaking changes were listed, so no `⚠️ Breaking Changes` group was added.\n- I ran no git commands, installs, or other file changes, and did not commit."
+  }
+}

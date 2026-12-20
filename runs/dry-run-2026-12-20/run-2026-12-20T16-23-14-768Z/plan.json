@@ -1,0 +1,44 @@
+{
+  "baseTag": "v2.1.0",
+  "currentVersion": "2.1.0",
+  "nextVersion": "2.1.1",
+  "prs": [
+    {
+      "number": 41,
+      "title": "chore(deps): update all non-major dependencies (#312)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/41",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "a5c29040b25d1a24adbb8e0216765eb457db83b7",
+      "afterSha": "715d9978834cd3e61583bd55e2828b4b163e53dd",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 42,
+      "title": "fix(withBase, withoutBase): prevent false prefix matches (#313)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/42",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "715d9978834cd3e61583bd55e2828b4b163e53dd",
+      "afterSha": "b638ad3fcf7b1049e62e90e4de43cc0470a3953c",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [],
+  "reason": "2.1.0 -> 2.1.1: fix from #42"
+}

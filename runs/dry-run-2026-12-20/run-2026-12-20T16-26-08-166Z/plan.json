@@ -1,0 +1,114 @@
+{
+  "baseTag": "v2.1.1",
+  "currentVersion": "2.1.1",
+  "nextVersion": "2.1.2",
+  "prs": [
+    {
+      "number": 44,
+      "title": "chore: update deps",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/44",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "55351e903f2f49f1418d3220b87cc814b8562cb9",
+      "afterSha": "5b9ba630c871fa3b736990fcbc39cbc2f3c41b13",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 45,
+      "title": "chore(deps): update autofix-ci/action digest to 7a166d7 (#316)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/45",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "5b9ba630c871fa3b736990fcbc39cbc2f3c41b13",
+      "afterSha": "291cbf347f39c31a03739622aa512bb8089f68dd",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 46,
+      "title": "chore: update deps",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/46",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "291cbf347f39c31a03739622aa512bb8089f68dd",
+      "afterSha": "77ac06ad1700ba82ecae1938e691428dcd75e433",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 47,
+      "title": "chore(deps): update pnpm to v10.33.2 (#315)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/47",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "77ac06ad1700ba82ecae1938e691428dcd75e433",
+      "afterSha": "6deb5d7b6847c46a355906e12fdd88784bdca0cc",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 48,
+      "title": "chore(deps): update codecov/codecov-action action to v6 (#325)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/48",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "6deb5d7b6847c46a355906e12fdd88784bdca0cc",
+      "afterSha": "98b833555fe0e6b9d94fa44bbcdf76ca64b5b956",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 49,
+      "title": "fix(withoutBase): collapse leading slashes (#335)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/49",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "98b833555fe0e6b9d94fa44bbcdf76ca64b5b956",
+      "afterSha": "dffff00b01941371552b9a799c778fc76f9b35c7",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [
+    43
+  ],
+  "reason": "2.1.1 -> 2.1.2: fix from #49; 1 crew release PR(s) excluded (#43)"
+}

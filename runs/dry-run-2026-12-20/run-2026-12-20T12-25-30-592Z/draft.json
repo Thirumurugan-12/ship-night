@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "branch": "release/v2.0.0",
+  "worktree": "/Users/thiru/Documents/college/nightshift/ship-night/work/worktrees/v2.0.0",
+  "commitSha": "796450a482279b74030217bfe421adebb7c3c2ed",
+  "tirion": {
+    "sessionId": "sess_17f5e9f07e28ae92",
+    "summary": "Release v2.0.0 is prepared. Only `CHANGELOG.md` and `package.json` were changed.\n\n- **`package.json`:** `\"version\"` is now `\"2.0.0\"`, and nothing else in the file changed. Node reads the file correctly and reports version 2.0.0.\n- **`CHANGELOG.md`:** there is a new `## v2.0.0` section above `## v1.5.4`. It starts with the compare link for `v1.5.4...v2.0.0`, followed by these groups, using your classification:\n  - ⚠️ Breaking Changes: #26 (`parseFilename`)\n  - 🚀 Enhancements: #27 (`filterQuery`)\n  - 🩹 Fixes: #25 (`parseQuery`)\n  - 🏡 Chore: the other 23 PRs (#1–#24, excluding #7, which isn't in your list), in PR order\n\n  Older sections are unchanged.\n\nFormatting choices I made:\n- Each title is written the way existing entries are: the conventional prefix is dropped, the first letter is capitalised, and any scope is shown in bold (e.g. `**deps:**`, `**query:**`).\n- I removed the upstream PR numbers from the titles, such as \"(#256)\", so each bullet links only to its PR in this fork.\n- The docs, test and ci PRs (#14, #16, #17, #19, #24) are listed under Chore, as you classified them.\n- There's no \"❤️ Contributors\" section, because the PR list doesn't include authors."
+  }
+}

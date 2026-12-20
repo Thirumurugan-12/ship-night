@@ -1,0 +1,55 @@
+{
+  "baseTag": "v1.6.0",
+  "currentVersion": "1.6.0",
+  "nextVersion": "2.0.0",
+  "prs": [
+    {
+      "number": 28,
+      "title": "chore(release): v1.6.0",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/28",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "d5e037cb56654302424732687afc5fdfa1644eaa",
+      "afterSha": "82cb89127e162b5337053b1ccb41ce330cf84b61",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 30,
+      "title": "fix: tidy query helpers",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/30",
+      "evidence": "breaking",
+      "label": "fix",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "82cb89127e162b5337053b1ccb41ce330cf84b61",
+      "afterSha": "4bcf0b896a4558b3430c748463ae77aa534bdc5c",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [
+          "encodeQueryItem"
+        ],
+        "added": [
+          "encodeQueryEntry"
+        ],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [
+    {
+      "number": 30,
+      "title": "fix: tidy query helpers",
+      "label": "fix",
+      "evidence": "breaking",
+      "explanation": "labelled fix, but the code removes `encodeQueryItem`, adds `encodeQueryEntry`: breaking"
+    }
+  ],
+  "reason": "1.6.0 -> 2.0.0: breaking from #30; 1 label(s) overruled by API evidence"
+}

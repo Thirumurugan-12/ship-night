@@ -1,0 +1,44 @@
+{
+  "prNumber": 31,
+  "headSha": "76b7d2e0d8fc0f6d957c3b27f7043f363c4e5519",
+  "gate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "metricKey": "new_reliability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_maintainability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actualValue": "100.0",
+        "errorThreshold": "100"
+      }
+    ]
+  },
+  "issuesBefore": [],
+  "issuesAfter": [],
+  "tests": {
+    "ok": true,
+    "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm vitest run",
+    "exitCode": 0,
+    "outputTail": "Lockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +411\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\nProgress: resolved 411, reused 411, downloaded 0, added 411, done\n\ndevDependencies:\n+ @types/node 22.14.0\n+ @vitest/coverage-v8 3.1.1\n+ automd 0.4.0\n+ changelogen 0.6.1\n+ eslint 9.24.0\n+ eslint-config-unjs 0.4.2\n+ jiti 2.4.2\n+ prettier 3.5.3\n+ typescript 5.8.3\n+ unbuild 3.5.0\n+ untyped 2.0.0\n+ vitest 3.1.1\n\n╭ Warning ─────────────────────────────────────────────────────────────────────╮\n│                                                                              │\n│   Ignored build scripts: @parcel/watcher, esbuild.                           │\n│   Run \"pnpm approve-builds\" to pick which dependencies should be allowed     │\n│   to run scripts.                                                            │\n│                                                                              │\n╰──────────────────────────────────────────────────────────────────────────────╯\n\nDone in 860ms using pnpm v10.7.1\n\n RUN  v3.1.1 /Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.0.0\n\n ✓ test/double-slash.test.ts (5 tests) 3ms\n ✓ test/trailing-slash.test.ts (45 tests) 5ms\n ✓ test/query.test.ts (34 tests) 6ms\n ✓ test/join.test.ts (45 tests) 5ms\n ✓ test/base.test.ts (24 tests) 7ms\n ✓ test/url.test.ts (6 tests) 5ms\n ✓ test/resolve.test.ts (12 tests) 8ms\n ✓ test/encoding.test.ts (58 tests) 8ms\n ✓ test/parse.test.ts (56 tests) 4ms\n ✓ test/utilities.test.ts (98 tests) 12ms\n ✓ test/normalize.test.ts (65 tests) 16ms\n ✓ test/is-same.test.ts (5 tests) 1ms\n ✓ test/punycode.test.ts (24 tests) 2ms\n\n Test Files  13 passed (13)\n      Tests  477 passed (477)\n   Start at  21:23:38\n   Duration  1.72s (transform 13.46s, setup 0ms, collect 14.00s, tests 83ms, environment 1ms, prepare 806ms)\n\n"
+  },
+  "rounds": [],
+  "verdict": "pass",
+  "reason": "quality gate OK and tests pass after 0 repair round(s)"
+}

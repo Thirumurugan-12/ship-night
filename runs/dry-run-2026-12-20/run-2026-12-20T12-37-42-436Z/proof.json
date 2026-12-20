@@ -1,0 +1,44 @@
+{
+  "prNumber": 28,
+  "headSha": "7bba86a0d2a03f4a76a88390972e1c06d0ae109a",
+  "gate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "metricKey": "new_reliability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_maintainability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actualValue": "100.0",
+        "errorThreshold": "100"
+      }
+    ]
+  },
+  "issuesBefore": [],
+  "issuesAfter": [],
+  "tests": {
+    "ok": false,
+    "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm vitest run",
+    "exitCode": 1,
+    "outputTail": "Lockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +411\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n\n   ╭───────────────────────────────────────────────╮\n   │                                               │\n   │      Update available! 10.7.1 → 12.30.1.      │\n   │     Changelog: https://pnpm.io/v/12.30.1      │\n   │   To update, run: corepack use pnpm@12.30.1   │\n   │                                               │\n   ╰───────────────────────────────────────────────╯\n\nProgress: resolved 411, reused 190, downloaded 52, added 241\nProgress: resolved 411, reused 190, downloaded 132, added 322\nProgress: resolved 411, reused 190, downloaded 195, added 385\nProgress: resolved 411, reused 190, downloaded 220, added 410\nProgress: resolved 411, reused 190, downloaded 221, added 411, done\n\ndevDependencies:\n+ @types/node 22.14.0\n+ @vitest/coverage-v8 3.1.1\n+ automd 0.4.0\n+ changelogen 0.6.1\n+ eslint 9.24.0\n+ eslint-config-unjs 0.4.2\n+ jiti 2.4.2\n+ prettier 3.5.3\n+ typescript 5.8.3\n+ unbuild 3.5.0\n+ untyped 2.0.0\n+ vitest 3.1.1\n\n╭ Warning ─────────────────────────────────────────────────────────────────────╮\n│                                                                              │\n│   Ignored build scripts: @parcel/watcher, esbuild.                           │\n│   Run \"pnpm approve-builds\" to pick which dependencies should be allowed     │\n│   to run scripts.                                                            │\n│                                                                              │\n╰──────────────────────────────────────────────────────────────────────────────╯\n\nDone in 4.8s using pnpm v10.7.1\n\n RUN  v3.1.1 /Users/thiru/Documents/college/nightshift/ship-night/work/worktrees/v1.6.0\n\nNo test files found, exiting with code 1\n\ninclude: tests/**/*.test.ts\nexclude:  **/node_modules/**, **/dist/**, **/cypress/**, **/.{idea,git,cache,output,temp}/**, **/{karma,rollup,webpack,vite,vitest,jest,ava,babel,nyc,cypress,tsup,build,eslint,prettier}.config.*\n\n"
+  },
+  "rounds": [],
+  "verdict": "refused",
+  "reason": "tests fail (`COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm vitest run`, exit 1) and SonarQube reports nothing to repair"
+}

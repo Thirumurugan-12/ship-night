@@ -1,0 +1,10 @@
+{
+  "version": "1.6.0",
+  "branch": "release/v1.6.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v1.6.0",
+  "commitSha": "266900ed3462c1d011aed8d7ba62f5ba47a342a0",
+  "tirion": {
+    "sessionId": "sess_8e0d4a0445754622",
+    "summary": "Release v1.6.0 is prepared in the two allowed files. I did not run git, install packages, or touch other files.\n\n- **`package.json`**: `version` changed from `1.5.4` to `1.6.0`. Nothing else changed.\n- **`CHANGELOG.md`**: a new `## v1.6.0` section sits above `## v1.5.4`, with the compare link to `Thirumurugan-12/ufo`. Older sections are untouched.\n  - **🚀 Enhancements:** #27 (`filterQuery` utility).\n  - **🩹 Fixes:** #25, #26, #29.\n  - **🏡 Chore:** #1, #2–#6, #8–#24.\n\nAssumptions:\n- I omitted \"⚠️ Breaking Changes\" because no PR in your classification is breaking.\n- I omitted \"❤️ Contributors\" because the PR list doesn't name contributors.\n- I used the existing `**scope:**` prefix style where a PR title has a scope, and dropped the conventional-commit prefixes and the `(#NNN)` suffixes that appear in some titles.\n\nThe edits applied cleanly, so I did not re-read the files."
+  }
+}

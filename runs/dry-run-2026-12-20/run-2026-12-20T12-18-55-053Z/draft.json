@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "branch": "release/v2.0.0",
+  "worktree": "/Users/thiru/Documents/college/nightshift/ship-night/work/worktrees/v2.0.0",
+  "commitSha": "1ff8c00657320f7d87f804b2c0ef3e7d7359ef6a",
+  "tirion": {
+    "sessionId": "sess_88556c2662052c76",
+    "summary": "Release v2.0.0 is prepared. I changed only `CHANGELOG.md` and `package.json`. A quick check confirmed that `package.json` now reads `2.0.0` and the new changelog section is at the top. I didn't run git, the build, lint or tests.\n\n- **`CHANGELOG.md`**: there's a new `## v2.0.0` section above `## v1.5.4`. It has the compare link `v1.5.4...v2.0.0` and a `### ⚠️ Breaking Changes` group with one bullet per PR (#1–#6), each linked to its PR on `Thirumurugan-12/ufo`. Older sections are unchanged.\n- **`package.json`**: `\"version\"` went from `1.5.4` to `2.0.0`, and nothing else in the file changed.\n\nAssumptions:\n- Since you classed all six PRs as breaking, there are no Enhancements, Fixes or Chore groups.\n- I wrote the bullets in the changelogen format the file already uses: the `chore(deps):` prefix becomes `**deps:**` and the subject is capitalised.\n- I left out a `❤️ Contributors` section because I had no contributor details.\n\nThe bullets keep the PR titles, so they still read as dependency updates and don't say that `ParsedURL` changed. You may want to add a line describing that change so users know what breaks."
+  }
+}

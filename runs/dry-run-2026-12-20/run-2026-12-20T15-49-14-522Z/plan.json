@@ -1,0 +1,478 @@
+{
+  "baseTag": "v1.5.4",
+  "currentVersion": "1.5.4",
+  "nextVersion": "1.6.0",
+  "prs": [
+    {
+      "number": 1,
+      "title": "chore(deps): update autofix-ci/action digest to ff86a55",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/1",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "0f15ddc67f06c7abe16ef863d71a58b0c615b477",
+      "afterSha": "e94534bbe477d9a3e2c13a493e9f9b454d56ef1d",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 2,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/2",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "e94534bbe477d9a3e2c13a493e9f9b454d56ef1d",
+      "afterSha": "c92ccb48d1a8c5fe0171484ffc97e96b470b0aa5",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 3,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/3",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "c92ccb48d1a8c5fe0171484ffc97e96b470b0aa5",
+      "afterSha": "454040dbb314c2f3085e1be67812e89c86e919bd",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 4,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/4",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "454040dbb314c2f3085e1be67812e89c86e919bd",
+      "afterSha": "e2b3e6f7b7a5ffe876882b541a8c40ca9c1c14c8",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 5,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/5",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "e2b3e6f7b7a5ffe876882b541a8c40ca9c1c14c8",
+      "afterSha": "2995fded4b4d3ca3ca1d9108e95c771122eefad2",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 6,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/6",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "2995fded4b4d3ca3ca1d9108e95c771122eefad2",
+      "afterSha": "d1e38e7830541dae7c436924a81790eeb903b210",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 8,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/8",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "d1e38e7830541dae7c436924a81790eeb903b210",
+      "afterSha": "b371ab5954ecbf0001ad3e8f8c6ee12c26b5b80f",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 9,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/9",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "b371ab5954ecbf0001ad3e8f8c6ee12c26b5b80f",
+      "afterSha": "6b58205c12b35bfda5e5806bcad2c0687ae544a8",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 10,
+      "title": "chore: consistent spelling in JSDoc comments & update automd syntax (#256)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/10",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "6b58205c12b35bfda5e5806bcad2c0687ae544a8",
+      "afterSha": "39ff68383387cae8646ab1928a4da5747101a2f3",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 11,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/11",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "39ff68383387cae8646ab1928a4da5747101a2f3",
+      "afterSha": "dc233c7c18a55d41d249ad40a77606fc1fbf5f1f",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 12,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/12",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "dc233c7c18a55d41d249ad40a77606fc1fbf5f1f",
+      "afterSha": "c07871d841f67c67106bc83d773432facf425c6e",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 13,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/13",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "c07871d841f67c67106bc83d773432facf425c6e",
+      "afterSha": "1c1e1ef3b8c4b842b24ca8a33119c21537155977",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 14,
+      "title": "docs: clarify `withBase` jsdocs (#266)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/14",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "1c1e1ef3b8c4b842b24ca8a33119c21537155977",
+      "afterSha": "602e9806e99f1864625028a66c7d6d0b79b9ab2b",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 15,
+      "title": "chore: apply automated lint fixes",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/15",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "602e9806e99f1864625028a66c7d6d0b79b9ab2b",
+      "afterSha": "2c914ba5155c70d848533202122f711470bd04e2",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 16,
+      "title": "test(query): validate more than 2 values for key (#273)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/16",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "2c914ba5155c70d848533202122f711470bd04e2",
+      "afterSha": "2ee75c8f9f67f1cc60639dbb11673f2a44e681f3",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 17,
+      "title": "docs: fix typos (#278)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/17",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "2ee75c8f9f67f1cc60639dbb11673f2a44e681f3",
+      "afterSha": "261a9bc6463b4125af3e13f920faa9ccfdebf4a3",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 18,
+      "title": "chore(deps): update autofix-ci/action digest to 551dded (#275)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/18",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "261a9bc6463b4125af3e13f920faa9ccfdebf4a3",
+      "afterSha": "a0442adbb17da4ce2fd80fc02afa510bb94023bd",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 19,
+      "title": "docs: spelling and formatting (#285)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/19",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "a0442adbb17da4ce2fd80fc02afa510bb94023bd",
+      "afterSha": "3acb864d1f49373f356fd77afdf8f5eeec2f79f5",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 20,
+      "title": "chore: apply automated lint fixes",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/20",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "3acb864d1f49373f356fd77afdf8f5eeec2f79f5",
+      "afterSha": "040bcc3d15edf604dd0d71af819cf04ebafbba82",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 21,
+      "title": "chore: update dev dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/21",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "040bcc3d15edf604dd0d71af819cf04ebafbba82",
+      "afterSha": "90b124adc20282ac8d020bf147890c4340d04ed4",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 22,
+      "title": "chore: lint",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/22",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "90b124adc20282ac8d020bf147890c4340d04ed4",
+      "afterSha": "77bc8bb5de5378037eea9248b862a085a280dcc9",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 23,
+      "title": "chore(deps): update codecov/codecov-action action to v5 (#267)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/23",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "77bc8bb5de5378037eea9248b862a085a280dcc9",
+      "afterSha": "da1195c50fae126d417630872f3c2132039f6b3a",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 24,
+      "title": "ci: always update corepack",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/24",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "da1195c50fae126d417630872f3c2132039f6b3a",
+      "afterSha": "62b0be55f79bb956be60663ead634c74b3ae7b06",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 25,
+      "title": "fix(parseQuery): use object with null prototype (#286)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/25",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "62b0be55f79bb956be60663ead634c74b3ae7b06",
+      "afterSha": "07837c258cb0f6a2bee7e931664f53a0c8710805",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 26,
+      "title": "fix(parseFilename): use optional chaining to access `opts.strict` (#284)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/26",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "07837c258cb0f6a2bee7e931664f53a0c8710805",
+      "afterSha": "f962f7206454eaecaf531ebd80852dc01afcbfb9",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "parseFilename",
+            "compatible": true,
+            "decidedBy": "checker",
+            "before": "(string?, { strict: any; }) => string | undefined",
+            "after": "(string?, { strict?: boolean | undefined; } | undefined?) => string | undefined"
+          }
+        ]
+      }
+    },
+    {
+      "number": 27,
+      "title": "feat: add `filterQuery` utility (#287)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/27",
+      "evidence": "feature",
+      "label": "feature",
+      "final": "feature",
+      "disagreement": false,
+      "beforeSha": "f962f7206454eaecaf531ebd80852dc01afcbfb9",
+      "afterSha": "9736a49f40895ae7079d15ce4865072a8f3ee1eb",
+      "apiDiff": {
+        "classification": "feature",
+        "removed": [],
+        "added": [
+          "filterQuery"
+        ],
+        "changed": []
+      }
+    },
+    {
+      "number": 29,
+      "title": "fix(query): use `Object.create(null)` (#290)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/29",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "9736a49f40895ae7079d15ce4865072a8f3ee1eb",
+      "afterSha": "d5e037cb56654302424732687afc5fdfa1644eaa",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "reason": "1.5.4 -> 1.6.0: feature from #27"
+}

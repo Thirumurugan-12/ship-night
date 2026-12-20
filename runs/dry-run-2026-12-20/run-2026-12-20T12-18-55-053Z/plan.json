@@ -1,0 +1,196 @@
+{
+  "baseTag": "v1.5.4",
+  "currentVersion": "1.5.4",
+  "nextVersion": "2.0.0",
+  "prs": [
+    {
+      "number": 1,
+      "title": "chore(deps): update autofix-ci/action digest to ff86a55",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/1",
+      "evidence": "breaking",
+      "label": "chore",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "0f15ddc67f06c7abe16ef863d71a58b0c615b477",
+      "afterSha": "e94534bbe477d9a3e2c13a493e9f9b454d56ef1d",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "ParsedURL",
+            "compatible": false,
+            "before": "{ __@protocolRelative@155?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }",
+            "after": "{ __@protocolRelative@482?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }"
+          }
+        ]
+      }
+    },
+    {
+      "number": 2,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/2",
+      "evidence": "breaking",
+      "label": "chore",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "e94534bbe477d9a3e2c13a493e9f9b454d56ef1d",
+      "afterSha": "c92ccb48d1a8c5fe0171484ffc97e96b470b0aa5",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "ParsedURL",
+            "compatible": false,
+            "before": "{ __@protocolRelative@482?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }",
+            "after": "{ __@protocolRelative@809?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }"
+          }
+        ]
+      }
+    },
+    {
+      "number": 3,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/3",
+      "evidence": "breaking",
+      "label": "chore",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "c92ccb48d1a8c5fe0171484ffc97e96b470b0aa5",
+      "afterSha": "454040dbb314c2f3085e1be67812e89c86e919bd",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "ParsedURL",
+            "compatible": false,
+            "before": "{ __@protocolRelative@809?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }",
+            "after": "{ __@protocolRelative@1136?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }"
+          }
+        ]
+      }
+    },
+    {
+      "number": 4,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/4",
+      "evidence": "breaking",
+      "label": "chore",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "454040dbb314c2f3085e1be67812e89c86e919bd",
+      "afterSha": "e2b3e6f7b7a5ffe876882b541a8c40ca9c1c14c8",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "ParsedURL",
+            "compatible": false,
+            "before": "{ __@protocolRelative@1136?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }",
+            "after": "{ __@protocolRelative@1463?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }"
+          }
+        ]
+      }
+    },
+    {
+      "number": 5,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/5",
+      "evidence": "breaking",
+      "label": "chore",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "e2b3e6f7b7a5ffe876882b541a8c40ca9c1c14c8",
+      "afterSha": "2995fded4b4d3ca3ca1d9108e95c771122eefad2",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "ParsedURL",
+            "compatible": false,
+            "before": "{ __@protocolRelative@1463?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }",
+            "after": "{ __@protocolRelative@1790?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }"
+          }
+        ]
+      }
+    },
+    {
+      "number": 6,
+      "title": "chore(deps): update all non-major dependencies",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/6",
+      "evidence": "breaking",
+      "label": "chore",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "2995fded4b4d3ca3ca1d9108e95c771122eefad2",
+      "afterSha": "d1e38e7830541dae7c436924a81790eeb903b210",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "ParsedURL",
+            "compatible": false,
+            "before": "{ __@protocolRelative@1790?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }",
+            "after": "{ __@protocolRelative@2117?: boolean | undefined; auth?: string | undefined; hash: string; host?: string | undefined; href?: string | undefined; pathname: string; protocol?: string | undefined; search: string }"
+          }
+        ]
+      }
+    }
+  ],
+  "disagreements": [
+    {
+      "number": 1,
+      "title": "chore(deps): update autofix-ci/action digest to ff86a55",
+      "label": "chore",
+      "evidence": "breaking",
+      "explanation": "labelled chore, but the code changes `ParsedURL`: breaking"
+    },
+    {
+      "number": 2,
+      "title": "chore(deps): update all non-major dependencies",
+      "label": "chore",
+      "evidence": "breaking",
+      "explanation": "labelled chore, but the code changes `ParsedURL`: breaking"
+    },
+    {
+      "number": 3,
+      "title": "chore(deps): update all non-major dependencies",
+      "label": "chore",
+      "evidence": "breaking",
+      "explanation": "labelled chore, but the code changes `ParsedURL`: breaking"
+    },
+    {
+      "number": 4,
+      "title": "chore(deps): update all non-major dependencies",
+      "label": "chore",
+      "evidence": "breaking",
+      "explanation": "labelled chore, but the code changes `ParsedURL`: breaking"
+    },
+    {
+      "number": 5,
+      "title": "chore(deps): update all non-major dependencies",
+      "label": "chore",
+      "evidence": "breaking",
+      "explanation": "labelled chore, but the code changes `ParsedURL`: breaking"
+    },
+    {
+      "number": 6,
+      "title": "chore(deps): update all non-major dependencies",
+      "label": "chore",
+      "evidence": "breaking",
+      "explanation": "labelled chore, but the code changes `ParsedURL`: breaking"
+    }
+  ],
+  "reason": "1.5.4 -> 2.0.0: breaking from #1, #2, #3, #4, #5, #6; 6 label(s) overruled by API evidence"
+}

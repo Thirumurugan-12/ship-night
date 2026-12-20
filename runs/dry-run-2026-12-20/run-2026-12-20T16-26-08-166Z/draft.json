@@ -1,0 +1,10 @@
+{
+  "version": "2.1.2",
+  "branch": "release/v2.1.2",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.1.2",
+  "commitSha": "4134b957adf2cf8b96cce1ad203fcf69d6752426",
+  "tirion": {
+    "sessionId": "sess_27e69451cce5cfce",
+    "summary": "Release v2.1.2 is prepared in the two allowed files.\n\n- **CHANGELOG.md:** Added a `## v2.1.2` section above v2.1.1, with the compare link and these groups:\n  - **🩹 Fixes:** #49, collapse leading slashes in `withoutBase`.\n  - **🏡 Chore:** #44, #45, #46, #47, #48.\n  - No Breaking Changes or Enhancements, since the classification gave none. Older sections are untouched.\n- **package.json:** `version` is now `\"2.1.2\"`. Nothing else changed. I confirmed this by reading the file back with node.\n\nAssumptions:\n- I wrote the bullet text from the PR titles, tidied into changelogen style. Two titles name different numbers (#45 cites #316, #47 cites #315, #48 cites #325). I used the PR numbers from the links.\n- I did not run lint or the test suite. Neither reads CHANGELOG.md, and the package.json change was verified directly."
+  }
+}

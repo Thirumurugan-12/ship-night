@@ -1,0 +1,5 @@
+{
+  "verdict": "refused",
+  "prNumber": 28,
+  "reason": "tests fail (`COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm vitest run`, exit 1) and SonarQube reports nothing to repair"
+}

@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "branch": "release/v2.0.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.0.0",
+  "commitSha": "76b7d2e0d8fc0f6d957c3b27f7043f363c4e5519",
+  "tirion": {
+    "sessionId": "sess_33914353983ae95b",
+    "summary": "Release v2.0.0 is prepared. I only changed the two files you allowed.\n\n- **`CHANGELOG.md`:** added a `## v2.0.0` section above `## v1.6.0`. It has the compare link `v1.6.0...v2.0.0` and two groups:\n  - **⚠️ Breaking Changes:** #30, written as \"Tidy query helpers: remove `encodeQueryItem`, add `encodeQueryEntry`\".\n  - **🏡 Chore:** #28, written as \"**release:** V1.6.0\".\n\n  No older sections were changed.\n- **`package.json`:** `\"version\"` is now `\"2.0.0\"` and nothing else in the file changed. Loading it with `node` returns `2.0.0`.\n\nSome wording choices you may want to check:\n- I put #30 under Breaking Changes, following your API-diff classification rather than its \"fix\" label.\n- I added the API change to the #30 bullet so readers can see why it's breaking.\n- For #28 I followed the changelogen pattern: the scope in bold and the subject capitalised, which gives \"V1.6.0\".\n- There are no Enhancements or Fixes groups because no PRs fall into them."
+  }
+}

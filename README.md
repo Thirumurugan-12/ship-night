@@ -10,6 +10,35 @@ Release tools trust the label. If a PR that removes a public function is tagged 
 
 Ship Night checks the code instead of the label. It diffs the public API for every merged PR, forces a major version when the evidence says so, has Tirion write the changelog and the bump, refuses to merge the release PR until SonarQube passes it, and survives being killed at any step without creating a second PR, tag or release.
 
+## Results (dry run, 20 Dec 2026)
+
+This was a dry run, driven by hand one cycle at a time (`MAX_CYCLES=1`). It ran against the fork [Thirumurugan-12/ufo](https://github.com/Thirumurugan-12/ufo) with real GitHub, real SonarQube Cloud and real Tirion. It was **not** the 6-hour unattended run (see below).
+
+| Release | From | Why (Scout's evidence) | PR label said | Release PR |
+|---|---|---|---|---|
+| v1.6.0 | v1.5.4 | feature: new export `filterQuery` (#27); 27 replayed PRs, 2 of them fixes | feat | #28 |
+| v2.0.0 | v1.6.0 | breaking: PR #30 "fix: tidy query helpers" renamed export `encodeQueryItem` → `encodeQueryEntry` (planted by the feeder) | fix (patch): overruled | #31 |
+| v2.1.0 | v2.0.0 | feature: PR #39 "fix: fix `parsePath` return type" added the export `ParsedPath`; the TypeScript checker judged the narrower `parsePath` return type compatible | fix: overruled | #40 |
+| v2.1.1 | v2.1.0 | fix (#42) | fix | #43 |
+| v2.1.2 | v2.1.1 | fix (#49); the crew's own previous release PR #43 was left out of the notes | fix | #50 |
+
+Every release passed the SonarQube PR quality gate and ufo's test suite with 0 repair rounds. Each was merged, tagged and given a draft release, and none was published. The morning brief on v2.0.0: *"labelled fix, but the code removes `encodeQueryItem`, adds `encodeQueryEntry`: breaking. Released as breaking, whatever the label says."* Upstream ufo shipped the #39 change as a patch (1.6.2). Ship Night counts a new export as a minor.
+
+A clean release cycle (plan → changelog by Tirion → push → PR → SonarQube + tests → merge, tag, draft release) took about 1.5 minutes (v2.0.0: 86 s; v1.6.0 re-run: ~80 s). Prover's verify step took 35-46 s. A batch of 6 `chore(deps)` PRs gave "nothing to release", and no PR was opened.
+
+Evidence you can check:
+
+- [`runs/dry-run-2026-12-20/night-shift.log`](runs/dry-run-2026-12-20/night-shift.log): the human-readable log.
+- [`runs/dry-run-2026-12-20/night-shift.jsonl`](runs/dry-run-2026-12-20/night-shift.jsonl): the same run as structured events.
+- [`runs/dry-run-2026-12-20/morning-brief.md`](runs/dry-run-2026-12-20/morning-brief.md): the brief the crew wrote.
+- The fork's [pull requests](https://github.com/Thirumurugan-12/ufo/pulls?q=is%3Apr), [tags](https://github.com/Thirumurugan-12/ufo/tags) and [releases](https://github.com/Thirumurugan-12/ufo/releases). Draft releases are only visible to people with push access to the fork.
+
+## The 6-hour unattended run
+
+<!-- filled in after the overnight run of 22-23 Dec: start/end, cycles, releases, restarts -->
+
+The log of that run will be in `runs/night-shift.log`.
+
 ## Architecture
 
 ```mermaid
@@ -49,28 +78,42 @@ scripts/pull-the-plug.sh        # kill -9 after a random 20-120 s
 scripts/pull-the-plug.sh 45     # ... after 45 s
 ```
 
-What you will see in `runs/night-shift.log` after the restart:
+What `runs/night-shift.log` showed in the dry run after a SIGKILL right after the merge (v2.1.1):
 
 ```
-2026-12-20 02:14:07  system  took over a stale lock from pid 48121 on night-box (last heartbeat 2026-12-20T02:13:41.512Z)
-2026-12-20 02:14:07  system  process started
-2026-12-20 02:14:07  system  resumed v2.0.0 at step 5 of 8 (shipper.open_pr)
-2026-12-20 02:14:08  shipper  shipper.open_pr  5 of 8 started (attempt 2)
-2026-12-20 02:14:09  shipper  shipper.open_pr  5 of 8 done: release PR #31 https://github.com/…/pull/31
+2026-12-20 16:24:40  system  fault injection: SIGKILL after remote merge, before the ledger write
+2026-12-20 16:24:43  system  took over a stale lock from pid 10370 on Thirumurugans-MacBook-Pro.local (last heartbeat 2026-12-20T16:24:29.591Z)
+2026-12-20 16:24:43  system  process started
+2026-12-20 16:24:43  system  resumed v2.1.1 at step 7 of 8 (shipper.merge_tag_release)
+2026-12-20 16:24:43  shipper  shipper.merge_tag_release  7 of 8 started (attempt 2)
+2026-12-20 16:24:48  shipper  shipper.merge_tag_release  7 of 8 done: merged, tagged v2.1.1, draft release …
 ```
 
 Finished steps are not run again: the Omega workflow resumes from its last checkpoint, so Scout, Drafter and Tirion are not called. The step that was cut off is re-entered, and every external write in it is checked against the remote first:
 
 | Effect | Remote check before writing | On restart |
 |---|---|---|
-| push release branch | branch exists on the remote at the same commit? | reuse; never force-push |
+| push release branch | branch exists on the remote at the same commit? | reuse; force-push only when a refused release is rebuilt on a newer main |
 | version bump + changelog | worktree `package.json` already at the version and `CHANGELOG.md` has the section? | skip Tirion, keep the commit |
-| open release PR | any PR (any state) with head `release/vX.Y.Z`? | reuse its number; never open a second |
+| open release PR | an open or merged PR with head `release/vX.Y.Z`? (a closed, unmerged one is ignored) | reuse its number; never open a second |
 | merge PR | PR already merged? | skip |
 | create tag | tag exists? on the merge commit? | skip if same; refuse and report if not |
 | create draft release | release for the tag exists (drafts included)? | reuse |
 
 `scripts/pull-the-plug.sh` ends by asking GitHub (via `gh`) how many release PRs, tags and releases exist for the version, and fails unless it is exactly one of each.
+
+### Measured in the dry run
+
+| Kill | Where | Restart | GitHub afterwards (PR / tag / release) |
+|---|---|---|---|
+| `kill -9` | v2.1.0, during Tirion's changelog (step 3) | took over the stale lock, resumed at step 3 | 1 / 1 / 1 |
+| `kill -9` | v2.1.0, during Prover (step 6) | took over the stale lock, resumed at step 6 | 1 / 1 / 1 |
+| `kill -9` | v2.1.0, 2 s into merge/tag/release (step 7) | took over the stale lock, resumed at step 7 | 1 / 1 / 1 |
+| SIGKILL (fault injection) | v2.1.1, after GitHub confirmed the merge, before the ledger write | adopted the merge: PASS | 1 / 1 / 1 |
+| SIGKILL (fault injection) | v2.1.2, right after the tag was created | PASS | 1 / 1 / 1 |
+| unplanned | laptop slept mid-run; a git call hung 2 h 44 min | `kill -9` + restart resumed at step 6 and reused release PR #28 | 1 PR |
+
+Across the dry run: 18 process starts, 6 stale-lock takeovers after `kill -9` / SIGKILL, 0 duplicated PRs, tags or releases. The hang is bug 4 below.
 
 ### Pull the plug yourself
 
@@ -91,6 +134,22 @@ MAX_CYCLES=1 npm start                                                          
 ```
 
 `SHIP_NIGHT_CRASH_AFTER` takes a comma-separated list of effect types and is ignored unless `SHIP_NIGHT_FAULT_INJECTION=1` is also set; when active, the crew says so at startup. Each crash fires once per release: `state/crash-fired.json` records it before the kill, so a restart with the same variables resumes instead of dying again. Delete that file to re-arm.
+
+## Found in a real run, fixed by Tirion
+
+The dry run found nine bugs. Each fix was written by a Tirion session named in its commit message.
+
+| # | Symptom | Fix | Commit (session) |
+|---|---|---|---|
+| 1 | A unique-symbol property key printed with a per-program id (`__@protocolRelative@155`), so six `chore(deps)` PRs looked like an API change and were planned as 2.0.0 | fixed | `7ffbd09` (sess_91b0b2972f6f3c0c) |
+| 2 | Making a parameter optional (`parseFilename`) was called breaking by string comparison | compatibility decided by the TypeScript checker on both checkouts in one program | `ded5b2c` (sess_213e11ec86d98a2c) |
+| 3 | A closed, unmerged release PR (#7) was adopted again by branch name | fixed | `9141c31` (sess_213e11ec86d98a2c) |
+| 4 | A `git ls-remote` hung 2 h 44 min on a dead connection after the laptop slept | every network call has a timeout and retries | `b60cbd7` (sess_60608a81e1d59f20) |
+| 5 | Release worktrees inside the repo made vitest load Ship Night's own config ("No test files found"), so Prover refused v1.6.0 | worktrees live outside the repo | `b60cbd7` (sess_60608a81e1d59f20) |
+| 6 | A refused release was never retried, even after new merges | re-opened when main moves | `dd42f11` (sess_7793fc0804d8205b) |
+| 7 | SonarQube Cloud registered release PR #40 but never analysed it | a missed analysis is transient; the crew pushes one empty commit to re-trigger it (analysed within ~40 s) | `cac7e0e` (sess_03fab6a6bc8a9016) |
+| 8 | The crew's own release PR #28 appeared in the next changelog | crew release PRs are excluded | `cac7e0e` (sess_03fab6a6bc8a9016) |
+| 9 | SonarQube turned the gate red (S7727, S1529) after bug 2's fix | issues fixed | `95a8696` (sess_86d4ad7c2e861a8f) |
 
 ## How to run
 
@@ -133,6 +192,23 @@ Every code change in the target repository is made by Tirion. Ship Night only ru
 - Prover waits for SonarQube's analysis of the release PR, reads the gate and new issues, runs the target's tests, and when the gate fails sends the new issues to Tirion as one repair prompt naming exactly the flagged files (`src/tirion/repair.ts`). At most three rounds, then it refuses: the PR stays open, labelled `ship-night:refused`, with a comment explaining why.
 
 Tirion runs as an Omega supervised CLI subagent (`src/tirion/run.ts`): `createShellSubagentProfile` + `CommandSubagentRunner` under a `SubagentSupervisor` whose sessions are recorded in `state/subagents.json` (`FileSubagentSessionStore`, encrypted with a key in `OMEGA_HOME`). The command is `tirion --prompt - -C <worktree> --mode build --format result-json --prompt-permission-mode allow-and-record --timeout <s>` with the prompt on stdin, inside a `LocalSandbox` that starts from an empty environment plus `PATH`, `HOME` and the variables Tirion needs to find its config. Session id, final message, cost and tokens from the result JSON go into the step detail and the jsonl log. Afterwards git, not Tirion, says what changed: anything outside the allowed files is reverted and the step is refused.
+
+### Measured
+
+Inside the crew (dry run):
+
+- Tirion wrote 8 changelog + version bumps: 31 s and $0.17 each on average, $1.37 in total (Tirion's own cost estimate). It only ever touched `CHANGELOG.md` and `package.json`.
+- No release needed a SonarQube repair round.
+
+Building Ship Night itself:
+
+| | |
+|---|---|
+| Tirion runs that wrote the code | 14 (13 sessions, one resumed): stages 1-3 and every fix; commits name the session |
+| Tirion usage for building | 33.0 M input tokens, 0.53 M output tokens; $27.51 by Tirion's own estimate (run on a Claude plan via the `claude_code` provider) |
+| SonarQube Cloud, project `Thirumurugan-12_ship-night`, main at `1e14a5a` | quality gate passed; 9,157 lines of code; 0 bugs, 0 vulnerabilities, 0 security hotspots, 0 code smells; 0.0% duplication; A ratings |
+| Gate failures during the build | 3 (S2871 critical bug; then 12 issues; then S7727/S1529), each fixed by Tirion before the next feature |
+| Tests | 303 (vitest), about 92% line coverage locally (coverage is not uploaded to SonarQube) |
 
 ## The feeder (disclosure)
 

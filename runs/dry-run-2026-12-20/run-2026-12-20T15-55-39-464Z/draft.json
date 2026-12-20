@@ -1,0 +1,10 @@
+{
+  "version": "2.1.0",
+  "branch": "release/v2.1.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.1.0",
+  "commitSha": "a7d98138788c3cf75948718f51d08be38d39aee8",
+  "tirion": {
+    "sessionId": "sess_6c87ad4b456c0fa2",
+    "summary": "Both deliverables are already in place, so I made no edits.\n\n- **CHANGELOG.md:** `## v2.1.0` already exists above `## v2.0.0`. It has the compare link, an `### 🚀 Enhancements` group with #39, and an `### 🏡 Chore` group with #32 through #38. Each bullet links its PR. There are no breaking changes in the list, so no Breaking Changes group. Older sections are untouched.\n- **package.json:** `\"version\"` is already `\"2.1.0\"`, and `node` reads it back as 2.1.0.\n\nI did not run git, install packages, or touch any other file. I did not run a formatter or lint check because nothing changed. Since the section was already present, I did not verify whether it was written by an earlier run or by hand."
+  }
+}

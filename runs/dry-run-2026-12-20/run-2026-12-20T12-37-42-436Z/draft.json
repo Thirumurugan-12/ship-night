@@ -1,0 +1,10 @@
+{
+  "version": "1.6.0",
+  "branch": "release/v1.6.0",
+  "worktree": "/Users/thiru/Documents/college/nightshift/ship-night/work/worktrees/v1.6.0",
+  "commitSha": "7bba86a0d2a03f4a76a88390972e1c06d0ae109a",
+  "tirion": {
+    "sessionId": "sess_61a16b783b1c2b44",
+    "summary": "I've added the v1.6.0 release notes and bumped the version; only `CHANGELOG.md` and `package.json` were changed.\n\n- **`CHANGELOG.md`:** a new `## v1.6.0` section now sits above `## v1.5.4`, starting with the compare link `https://github.com/Thirumurugan-12/ufo/compare/v1.5.4...v1.6.0`. It has three groups, one bullet per PR with its link:\n  - **🚀 Enhancements:** #27, the `filterQuery` utility.\n  - **🩹 Fixes:** #25 (`parseQuery`) and #26 (`parseFilename`).\n  - **🏡 Chore:** the other 23 PRs (#1–#24, except #7, which wasn't in your list).\n- **`package.json`:** `\"version\"` is now `\"1.6.0\"`, and nothing else in the file changed. Reading the file with Node confirms it parses and reports `1.6.0`.\n\nI didn't run lint or tests, since only the changelog text and the version number changed.\n\nChoices I made:\n- **No \"⚠️ Breaking Changes\" group:** none of the PRs you listed was classified as breaking.\n- **Bullet wording:** I followed the existing entries. The conventional-commit prefix is dropped, the first word is capitalised, the scope is shown in bold (e.g. **deps:**) and the upstream `(#NNN)` numbers are left out. The docs, test and ci PRs went under Chore because that's how you classified them.\n- **No \"❤️ Contributors\" section:** contributor information wasn't provided, so I didn't add one."
+  }
+}
