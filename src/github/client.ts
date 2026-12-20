@@ -12,6 +12,8 @@ export interface MergedPr {
   body: string;
   mergeCommitSha: string;
   baseSha: string;
+  /** The PR's head branch, e.g. `release/v1.6.0` for one of the crew's own release PRs. */
+  head: string;
   mergedAt: string;
   labels: string[];
   url: string;

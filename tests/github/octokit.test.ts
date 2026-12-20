@@ -72,6 +72,7 @@ describe('OctokitGitHub (offline, through an injected fetch)', () => {
       body: '',
       mergeCommitSha: 'm2',
       baseSha: 'base-sha',
+      head: 'release/v2.0.0',
       mergedAt: '2026-12-19T02:00:00Z',
       labels: ['bug'],
       url: 'https://github.com/acme/widgets/pull/2',

@@ -161,6 +161,10 @@ export interface Git {
   diffNameOnly(cwd: string): Promise<string[]>;
   /** Commits every change, or only `paths` when given; returns the new sha, or null when nothing changed. */
   commitAll(cwd: string, message: string, paths?: readonly string[]): Promise<string | null>;
+  /** Commits nothing (`--allow-empty`), e.g. to make a CI service look at the branch again; returns the new sha. */
+  commitEmpty(cwd: string, message: string): Promise<string>;
+  /** The newest commit reachable from HEAD whose subject is exactly `subject`, searching at most `depth` commits. */
+  findCommitBySubject(cwd: string, subject: string, depth?: number): Promise<string | null>;
   /**
    * Pushes `branch` to the remote. Never forces unless `force` is set (only for a release branch the
    * crew rebuilds itself): otherwise a diverged remote makes this throw.
@@ -304,6 +308,18 @@ export function createGit(options: GitOptions = {}): Git {
       const identity = ['-c', `user.name=${author.name}`, '-c', `user.email=${author.email}`];
       await run([...identity, 'commit', '--quiet', '--no-verify', '-m', message, '--', ...selected], cwd);
       return git.headSha(cwd);
+    },
+
+    async commitEmpty(cwd, message) {
+      const identity = ['-c', `user.name=${author.name}`, '-c', `user.email=${author.email}`];
+      await run([...identity, 'commit', '--quiet', '--no-verify', '--allow-empty', '-m', message], cwd);
+      return git.headSha(cwd);
+    },
+
+    async findCommitBySubject(cwd, subject, depth = 50) {
+      const log = lines(await run(['log', `--max-count=${depth}`, '--format=%H %s', 'HEAD'], cwd));
+      const match = log.find((line) => line.slice(line.indexOf(' ') + 1) === subject);
+      return match ? match.slice(0, match.indexOf(' ')) : null;
     },
 
     async push(cwd, branch, options = {}) {

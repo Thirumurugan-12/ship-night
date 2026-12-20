@@ -50,6 +50,15 @@ describe('git wrapper', () => {
     expect(existsSync(join(worktree, 'stray.txt'))).toBe(false);
   });
 
+  it('makes an empty commit and finds a commit by its exact subject', async () => {
+    const before = await git.headSha(worktree);
+    const sha = await git.commitEmpty(worktree, 'chore(release): re-trigger SonarQube analysis for v1.1.0');
+    expect(sha).not.toBe(before);
+    expect(rawGit(worktree, 'diff', '--name-only', before, sha)).toBe('');
+    await expect(git.findCommitBySubject(worktree, 'chore(release): re-trigger SonarQube analysis for v1.1.0')).resolves.toBe(sha);
+    await expect(git.findCommitBySubject(worktree, 'chore(release): re-trigger SonarQube analysis')).resolves.toBeNull();
+  });
+
   it('pushes the branch without force and reports the remote tip', async () => {
     await expect(git.remoteBranchSha(worktree, 'release/v1.1.0')).resolves.toBeNull();
     await git.push(worktree, 'release/v1.1.0');

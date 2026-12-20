@@ -8,10 +8,12 @@ export interface FakeAnalysis {
 
 /**
  * SonarQube that answers with the n-th analysis after the n-th wait (the last one repeats).
- * `timeOutOnWait` makes that wait (1-based) report no analysis.
+ * `timeOutOnWait` makes that wait (1-based) report no analysis; so does any wait for a sha in
+ * `unanalysed` (SonarQube missed that push).
  */
 export class FakeSonar implements SonarPort {
   readonly waitedFor: string[] = [];
+  readonly unanalysed = new Set<string>();
 
   constructor(
     private readonly analyses: FakeAnalysis[],
@@ -41,8 +43,8 @@ export class FakeSonar implements SonarPort {
 
   async waitForPullRequestAnalysis(_projectKey: string, _pr: number, headSha: string): Promise<AnalysisWait> {
     this.waitedFor.push(headSha);
-    return this.waitedFor.length === this.timeOutOnWait
-      ? { analysed: false, reason: 'no SonarQube analysis within 1800 s' }
+    return this.waitedFor.length === this.timeOutOnWait || this.unanalysed.has(headSha)
+      ? { analysed: false, reason: 'no SonarQube analysis within 600 s' }
       : { analysed: true, analysisDate: '2026-12-20T02:00:00Z' };
   }
 }

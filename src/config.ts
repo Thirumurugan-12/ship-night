@@ -74,7 +74,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
     testCommand: optionalText(env, 'TEST_COMMAND'),
     tirionCommand: optionalText(env, 'TIRION_COMMAND') ?? 'tirion',
     tirionTimeoutSeconds: optionalNumber(env, 'TIRION_TIMEOUT_SECONDS') ?? 30 * 60,
-    analysisTimeoutMinutes: optionalNumber(env, 'SONAR_ANALYSIS_TIMEOUT_MINUTES') ?? 30,
+    analysisTimeoutMinutes: optionalNumber(env, 'SONAR_ANALYSIS_TIMEOUT_MINUTES') ?? 10,
     gitNetworkTimeoutSeconds: optionalNumber(env, 'GIT_NETWORK_TIMEOUT_SECONDS') ?? 120,
   };
 }

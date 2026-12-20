@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { scout, type Plan } from '../../src/agents/scout.js';
+import { isCrewReleasePr, scout, type Plan } from '../../src/agents/scout.js';
 import type { MergedPr } from '../../src/github/client.js';
 import { createGit } from '../../src/git/repo.js';
 import { FakeGitHub } from '../fakes/github.js';
@@ -30,6 +30,7 @@ function mergedPr(number: number, title: string, mergeCommitSha: string): Merged
     body: '',
     mergeCommitSha,
     baseSha: 'stale-base-sha',
+    head: `feature-${number}`,
     mergedAt: `2026-12-19T0${number}:00:00Z`,
     labels: [],
     url: `https://github.com/acme/widgets/pull/${number}`,
@@ -94,6 +95,37 @@ describe('scout', () => {
     const path = join(runsDir(), 'run-1', 'plan.json');
     expect(JSON.parse(readFileSync(path, 'utf8'))).toEqual(plan);
     expect(existsSync(join(runsDir(), 'run-1'))).toBe(true);
+  });
+
+  it("leaves the crew's own release PRs out of the plan, by branch or by the ledger, and says how many", async () => {
+    const github = new FakeGitHub();
+    github.tags = [{ name: 'v1.4.0', sha: plan.prs[0]?.beforeSha ?? '' }];
+    const fix = plan.prs[2];
+    github.merged = [
+      { ...mergedPr(4, 'chore(release): v1.3.0', 'never-read-1'), head: 'release/v1.3.0' },
+      mergedPr(3, 'fix: typo in readme', fix?.afterSha ?? ''),
+      { ...mergedPr(5, 'Release v1.3.1', 'never-read-2'), head: 'renamed-by-hand' },
+    ];
+    const filtered = await scout({
+      github,
+      git: createGit(),
+      repoDir: join(upstream.root, 'clone'),
+      run: { runsDir: runsDir(), runId: 'run-3' },
+      releasePrNumbers: new Set([5]),
+    });
+    expect(filtered.prs.map((pr) => pr.number)).toEqual([3]);
+    expect(filtered.excludedReleasePrs).toEqual([4, 5]);
+    expect(filtered).toMatchObject({ nextVersion: '1.4.1' });
+    expect(filtered.reason).toBe('1.4.0 -> 1.4.1: fix from #3; 2 crew release PR(s) excluded (#4, #5)');
+  });
+
+  it('recognises release branches by name', () => {
+    const pr = (head: string): MergedPr => ({ ...mergedPr(9, 't', 'm'), head });
+    expect(isCrewReleasePr(pr('release/v1.6.0'))).toBe(true);
+    expect(isCrewReleasePr(pr('release/v2.0.0-beta.1'))).toBe(true);
+    expect(isCrewReleasePr(pr('release/notes'))).toBe(false);
+    expect(isCrewReleasePr(pr('fix/release/v1.6.0'))).toBe(false);
+    expect(isCrewReleasePr(pr('feature-9'), new Set([9]))).toBe(true);
   });
 
   it('says there is nothing to release when no PR was merged', async () => {

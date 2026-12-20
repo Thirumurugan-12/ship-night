@@ -93,6 +93,7 @@ describe('crew (Omega workflow + ledger)', () => {
         body: '',
         mergeCommitSha: 'merge-14',
         baseSha: 'base-14',
+        head: 'fix-empty-base',
         mergedAt: '2026-12-20T00:30:00Z',
         labels: [],
         url: 'https://github.com/acme/widgets/pull/14',
@@ -221,6 +222,83 @@ describe('crew (Omega workflow + ledger)', () => {
     expect(readFileSync(join(root, 'reports', 'morning.md'), 'utf8')).toContain('outside the allowed list');
   });
 
+  it("does not count its own merged release PR (recorded in the ledger) in the next release", async () => {
+    const { crew } = startProcess(new FakeSonar([{ gate: 'OK', issues: [] }]));
+    await expect(crew.runCycle()).resolves.toEqual({ status: 'shipped', version: VERSION });
+    const released = github.prs[0];
+    // The merged release PR, under a head name the branch pattern would not catch.
+    github.merged = [{ ...github.merged[0]!, number: released?.number ?? -1, title: `chore(release): v${VERSION}`, head: 'renamed' }];
+
+    const next = startProcess(new FakeSonar([{ gate: 'OK', issues: [] }]));
+    await expect(next.crew.runCycle()).resolves.toMatchObject({ status: 'nothing' });
+    const scouted = readFileSync(join(root, 'runs', 'night-shift.jsonl'), 'utf8').trim().split('\n').map((line) => JSON.parse(line) as { message: string; detail?: unknown }).findLast((event) => event.message === 'nothing to release');
+    expect(scouted?.detail).toMatchObject({ prs: [], excludedReleasePrs: [released?.number], reason: `nothing merged since v${VERSION}; 1 crew release PR(s) excluded (#${released?.number})` });
+  });
+
+  describe('a missed SonarQube analysis', () => {
+    const NUDGE = `chore(release): re-trigger SonarQube analysis for v${VERSION}`;
+    const nudges = (): string[] => git.commits.filter((commit) => commit.message === NUDGE).map((commit) => commit.sha);
+    const nudgeEffect = (ledger: Ledger): string | undefined => findEffect(ledger, { repo: REPO, version: VERSION, type: 'sonar_nudge:first' })?.externalId;
+
+    /** SonarQube that never analyses the given heads. */
+    function missing(...shas: string[]): FakeSonar {
+      const sonar = new FakeSonar([{ gate: 'OK', issues: [] }]);
+      shas.forEach((sha) => sonar.unanalysed.add(sha));
+      return sonar;
+    }
+
+    beforeEach(() => {
+      // Like GitHub: a pushed branch moves its head, and the head of every PR from that branch.
+      const push = git.push.bind(git);
+      vi.spyOn(git, 'push').mockImplementation(async (cwd, branch, options) => {
+        await push(cwd, branch, options);
+        github.branches.set(branch, git.head);
+        github.prs.filter((pr) => pr.head === branch).forEach((pr) => (pr.headSha = git.head));
+      });
+    });
+
+    it('fails step 6 without refusing; the next cycle nudges SonarQube once, waits on the new head and ships', async () => {
+      const first = startProcess(missing('commit-1'));
+      await expect(first.crew.runCycle()).resolves.toMatchObject({
+        status: 'failed',
+        step: 'prover.verify',
+        error: 'SonarQube has not analysed PR #100 at commit- after 10 min',
+      });
+      expect(first.ledger.getRelease(RELEASE_ID)?.status).toBe('active');
+      expect(first.ledger.getSteps(RELEASE_ID).find((step) => step.step === 'prover.verify')?.status).toBe('failed');
+      expect(github.prs[0]?.labels).toEqual([]);
+      expect(nudges()).toEqual([]);
+
+      const second = startProcess(missing('commit-1'));
+      await expect(second.crew.runCycle()).resolves.toEqual({ status: 'shipped', version: VERSION });
+      expect(logText()).toContain(`system  resumed v${VERSION} at step 6 of 8 (prover.verify)`);
+      expect(nudges()).toEqual(['commit-2']);
+      expect(nudgeEffect(second.ledger)).toBe('commit-2');
+      expect(second.ledger.getSteps(RELEASE_ID).find((step) => step.step === 'prover.verify')?.detail).toMatchObject({ headSha: 'commit-2', verdict: 'pass' });
+      expect(github.prs[0]).toMatchObject({ merged: true, headSha: 'commit-2' });
+      expect(logText()).toContain('re-triggered SonarQube with commit-2');
+    });
+
+    it('a crash between the nudge push and its ledger record does not push a second nudge', async () => {
+      await startProcess(missing('commit-1')).crew.runCycle();
+      const second = startProcess(missing('commit-1', 'commit-2'));
+      await expect(second.crew.runCycle()).resolves.toMatchObject({ status: 'failed', step: 'prover.verify' });
+      expect(nudges()).toEqual(['commit-2']);
+      // The push landed, the ledger write did not.
+      second.ledger.db.prepare('delete from effects where effect_type = ?').run('sonar_nudge:first');
+
+      const third = startProcess(missing('commit-1', 'commit-2'));
+      await expect(third.crew.runCycle()).resolves.toMatchObject({ status: 'failed', step: 'prover.verify' });
+      expect(nudges()).toEqual(['commit-2']);
+      expect(nudgeEffect(third.ledger)).toBe('commit-2');
+
+      const fourth = startProcess(missing('commit-1'));
+      await expect(fourth.crew.runCycle()).resolves.toEqual({ status: 'shipped', version: VERSION });
+      expect(nudges()).toEqual(['commit-2']);
+      expect(fourth.ledger.getRelease(RELEASE_ID)?.status).toBe('shipped');
+    });
+  });
+
   describe('a refused release and new merges', () => {
     const BRANCH = `release/v${VERSION}`;
     const failingTests: TestRunner = async (_cwd, command) => ({ ok: false, command, exitCode: 1, outputTail: 'ENOSPC' });
@@ -233,6 +311,7 @@ describe('crew (Omega workflow + ledger)', () => {
         body: '',
         mergeCommitSha: `merge-${number}`,
         baseSha: `base-${number}`,
+        head: `topic-${number}`,
         mergedAt: '2026-12-20T02:00:00Z',
         labels: [],
         url: `https://github.com/acme/widgets/pull/${number}`,

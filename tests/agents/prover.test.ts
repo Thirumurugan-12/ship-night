@@ -1,9 +1,11 @@
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Draft } from '../../src/agents/drafter.js';
-import { prover, type ProverDeps, type TestResult } from '../../src/agents/prover.js';
+import { AnalysisMissingError, nudgeMessage, prover, SONAR_NUDGE_EFFECT, type ProverDeps, type TestResult } from '../../src/agents/prover.js';
+import { findEffect } from '../../src/ledger/effects.js';
+import { openLedger, type Ledger } from '../../src/ledger/store.js';
 import { FakeGit } from '../fakes/git.js';
 import { FakeSonar, issue, type FakeAnalysis } from '../fakes/sonar.js';
 import { ScriptedWorker } from '../fakes/worker.js';
@@ -78,9 +80,78 @@ describe('prover', () => {
     expect(proof).toMatchObject({ verdict: 'pass', rounds: [expect.anything(), expect.objectContaining({ commitSha: 'commit-1' })] });
   });
 
-  it('refuses when SonarQube never analyses the PR', async () => {
-    const proof = await prover(deps(new FakeSonar([green], 1), new ScriptedWorker()), { draft, prNumber: 101 });
-    expect(proof).toMatchObject({ verdict: 'refused', reason: 'no SonarQube analysis within 1800 s', tests: null });
+  it('fails (does not refuse) when SonarQube never analyses the PR, and writes no proof', async () => {
+    const run = prover({ ...deps(new FakeSonar([green], 1), new ScriptedWorker()), analysisTimeoutMs: 10 * 60_000 }, { draft, prNumber: 40 });
+    await expect(run).rejects.toThrow(AnalysisMissingError);
+    await expect(run).rejects.toThrow('SonarQube has not analysed PR #40 at commit- after 10 min');
+    expect(existsSync(join(root, 'run-1', 'proof.json'))).toBe(false);
+  });
+
+  it('fails, not refuses, when the analysis of a repair push never comes', async () => {
+    const sonar = new FakeSonar([red], 2);
+    await expect(prover(deps(sonar, new ScriptedWorker(fixQuery)), { draft, prNumber: 101 })).rejects.toThrow(AnalysisMissingError);
+    expect(sonar.waitedFor).toEqual(['commit-0', 'commit-1']);
+  });
+
+  describe('nudging SonarQube on a resumed attempt', () => {
+    let ledger: Ledger;
+    const nudgeType = `${SONAR_NUDGE_EFFECT}:first`;
+    const nudges = (): string[] => git.commits.filter((commit) => commit.message === nudgeMessage('2.0.0')).map((commit) => commit.sha);
+    const resumed = (sonar: FakeSonar): ProverDeps => ({ ...deps(sonar, new ScriptedWorker()), nudge: { ledger, repo: 'acme/widgets', releaseAttempt: 'first' } });
+
+    beforeEach(() => {
+      ledger = openLedger(join(root, 'ledger.db'));
+    });
+
+    afterEach(() => ledger.close());
+
+    it('pushes one empty commit when the head is still unanalysed, records it, and waits on the new head', async () => {
+      const sonar = new FakeSonar([green]);
+      sonar.unanalysed.add('commit-0');
+      const proof = await prover(resumed(sonar), { draft, prNumber: 40 });
+
+      expect(nudges()).toEqual(['commit-1']);
+      expect(git.commits[0]).toMatchObject({ message: 'chore(release): re-trigger SonarQube analysis for v2.0.0', files: [] });
+      expect(git.remote.get('release/v2.0.0')).toBe('commit-1');
+      expect(sonar.waitedFor).toEqual(['commit-0', 'commit-1']);
+      expect(proof).toMatchObject({ verdict: 'pass', headSha: 'commit-1', nudge: { commitSha: 'commit-1', source: 'created' } });
+      expect(findEffect(ledger, { repo: 'acme/widgets', version: '2.0.0', type: nudgeType })?.externalId).toBe('commit-1');
+    });
+
+    it('does not nudge when SonarQube has analysed the head by now', async () => {
+      const proof = await prover(resumed(new FakeSonar([green])), { draft, prNumber: 40 });
+      expect(nudges()).toEqual([]);
+      expect(proof.nudge).toBeUndefined();
+    });
+
+    it('never pushes a second empty commit in the same release attempt', async () => {
+      const sonar = new FakeSonar([green]);
+      sonar.unanalysed.add('commit-0').add('commit-1');
+      await expect(prover(resumed(sonar), { draft, prNumber: 40 })).rejects.toThrow('SonarQube has not analysed PR #40 at commit-');
+      await expect(prover(resumed(sonar), { draft, prNumber: 40 })).rejects.toThrow(AnalysisMissingError);
+      expect(nudges()).toEqual(['commit-1']);
+    });
+
+    it('reuses the empty commit after a crash between its push and the ledger record', async () => {
+      git.head = await git.commitEmpty('/work/v2.0.0', nudgeMessage('2.0.0'));
+      git.remote.set('release/v2.0.0', git.head);
+      const sonar = new FakeSonar([green]);
+      sonar.unanalysed.add('commit-1');
+      await expect(prover(resumed(sonar), { draft, prNumber: 40 })).rejects.toThrow(AnalysisMissingError);
+      expect(nudges()).toEqual(['commit-1']);
+      expect(git.pushes).toEqual([]);
+      expect(findEffect(ledger, { repo: 'acme/widgets', version: '2.0.0', type: nudgeType })?.externalId).toBe('commit-1');
+    });
+
+    it('finishes the push of an empty commit that was committed but not pushed', async () => {
+      git.head = await git.commitEmpty('/work/v2.0.0', nudgeMessage('2.0.0'));
+      git.remote.set('release/v2.0.0', 'commit-0');
+      const sonar = new FakeSonar([green]);
+      sonar.unanalysed.add('commit-1');
+      await expect(prover(resumed(sonar), { draft, prNumber: 40 })).rejects.toThrow(AnalysisMissingError);
+      expect(nudges()).toEqual(['commit-1']);
+      expect(git.remote.get('release/v2.0.0')).toBe('commit-1');
+    });
   });
 
   it('refuses failing tests that SonarQube gives Tirion nothing to repair', async () => {

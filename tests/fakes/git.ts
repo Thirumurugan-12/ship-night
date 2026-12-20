@@ -59,6 +59,16 @@ export class FakeGit implements Git {
     return this.head;
   }
 
+  async commitEmpty(_cwd: string, message: string): Promise<string> {
+    this.head = `commit-${this.commits.length + 1}`;
+    this.commits.push({ sha: this.head, message, files: [] });
+    return this.head;
+  }
+
+  async findCommitBySubject(_cwd: string, subject: string): Promise<string | null> {
+    return this.commits.findLast((commit) => commit.message === subject)?.sha ?? null;
+  }
+
   async push(_cwd: string, branch: string, options: PushOptions = {}): Promise<void> {
     this.remote.set(branch, this.head);
     this.pushes.push(branch);

@@ -417,7 +417,7 @@ export class Crew {
     const { ledger, logger } = this.ports;
     if (this.currentReleaseId) {
       return this.runStep('scout.plan', async () => {
-        const plan = await scout({ ...this.ports, repoDir: this.config.repoDir, run });
+        const plan = await this.runScout(run);
         const release = this.requireRelease();
         if (plan.nextVersion === release.version) {
           ledger.upsertRelease({ repo: release.repo, version: release.version, baseTag: plan.baseTag ?? '', basis: await this.basisOf(plan) });
@@ -427,7 +427,7 @@ export class Crew {
       });
     }
     logger.log({ agent: 'scout', step: 'scout.plan', stepNo: 1, status: 'running', message: `1 of ${TOTAL_STEPS} started` });
-    const plan = await scout({ ...this.ports, repoDir: this.config.repoDir, run });
+    const plan = await this.runScout(run);
     const version = plan.nextVersion;
     if (version === null) {
       logger.log({ agent: 'scout', status: 'done', detail: plan, message: 'nothing to release' });
@@ -455,6 +455,20 @@ export class Crew {
       },
       false,
     );
+  }
+
+  private runScout(run: RunContext): Promise<Plan> {
+    return scout({ ...this.ports, repoDir: this.config.repoDir, run, releasePrNumbers: this.recordedReleasePrs() });
+  }
+
+  /** Every release PR the ledger records for this repository: the crew's own, never release content. */
+  private recordedReleasePrs(): Set<number> {
+    const { ledger } = this.ports;
+    const numbers = ledger.listReleases(this.config.repo).flatMap((release) => {
+      const effect = findEffect(ledger, { repo: this.config.repo, version: release.version, type: EFFECT.releasePr });
+      return effect ? [Number(effect.externalId)] : [];
+    });
+    return new Set(numbers);
   }
 
   /** Main's head (as fetched by Scout) and the merged PRs the plan covers. */
@@ -573,6 +587,8 @@ export class Crew {
     if ((await git.remoteBranchSha(draft.worktree, draft.branch)) !== head) {
       await git.push(draft.worktree, draft.branch);
     }
+    const release = this.requireRelease();
+    const attempt = this.ports.ledger.getSteps(release.releaseId).find((step) => step.step === 'prover.verify')?.attempt ?? 1;
     const proof: Proof = await prover(
       {
         sonar: this.ports.sonar,
@@ -584,10 +600,13 @@ export class Crew {
         testCommand: this.config.testCommand,
         analysisTimeoutMs: this.config.analysisTimeoutMs,
         pollMs: this.config.pollMs,
+        // A resumed attempt (e.g. after SonarQube missed the push) may re-trigger the analysis once.
+        ...(attempt > 1 ? { nudge: { ledger: this.ports.ledger, repo: this.config.repo, releaseAttempt: release.reopenedAt ?? 'first' } } : {}),
       },
       { draft, prNumber: pr.number },
     );
-    return { detail: proof, summary: `${proof.verdict}: ${proof.reason}` };
+    const nudged = proof.nudge ? `; re-triggered SonarQube with ${proof.nudge.commitSha.slice(0, 12)}` : '';
+    return { detail: proof, summary: `${proof.verdict}: ${proof.reason}${nudged}` };
   }
 
   private async shipStep(run: RunContext): Promise<StepOutcome> {

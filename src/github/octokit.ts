@@ -159,6 +159,7 @@ export class OctokitGitHub implements GitHubPort {
             body: pull.body ?? '',
             mergeCommitSha: pull.merge_commit_sha,
             baseSha: pull.base.sha,
+            head: pull.head.ref,
             mergedAt: pull.merged_at,
             labels: labelNames(pull.labels),
             url: pull.html_url,

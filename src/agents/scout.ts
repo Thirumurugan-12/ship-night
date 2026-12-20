@@ -56,6 +56,8 @@ export interface Plan {
   nextVersion: string | null;
   prs: PlanPr[];
   disagreements: Disagreement[];
+  /** The crew's own release PRs merged since the tag, left out of `prs` (and so of the changelog). */
+  excludedReleasePrs?: number[];
   reason: string;
 }
 
@@ -66,9 +68,18 @@ export interface ScoutDeps {
   repoDir: string;
   apiEntry?: string;
   run: RunContext;
+  /** Release PRs the ledger records as the crew's own (effect `release_pr`). */
+  releasePrNumbers?: ReadonlySet<number>;
 }
 
 const EPOCH = new Date(0).toISOString();
+/** The crew's release branches: `release/vX.Y.Z`, optionally with a pre-release or build suffix. */
+const RELEASE_BRANCH = /^release\/v\d+\.\d+\.\d+(?:[-+][\w.]+)?$/;
+
+/** Whether a merged PR is one of the crew's own release PRs, which never belong in a release. */
+export function isCrewReleasePr(pr: MergedPr, recorded: ReadonlySet<number> = new Set()): boolean {
+  return recorded.has(pr.number) || RELEASE_BRANCH.test(pr.head);
+}
 
 function summarize(diff: ApiDiff): ApiDiffSummary {
   return {
@@ -171,16 +182,18 @@ function toDisagreement(pr: PlanPr): Disagreement {
 }
 
 function explainPlan(plan: Omit<Plan, 'reason'>): string {
+  const count = plan.excludedReleasePrs?.length ?? 0;
+  const excluded = count > 0 ? `; ${count} crew release PR(s) excluded (${plan.excludedReleasePrs?.map((pr) => `#${pr}`).join(', ')})` : '';
   if (plan.prs.length === 0) {
-    return `nothing merged since ${plan.baseTag ?? 'the beginning'}`;
+    return `nothing merged since ${plan.baseTag ?? 'the beginning'}${excluded}`;
   }
   if (plan.nextVersion === null) {
-    return `${plan.prs.length} PR(s) since ${plan.baseTag ?? 'the beginning'}, all chores: nothing to release`;
+    return `${plan.prs.length} PR(s) since ${plan.baseTag ?? 'the beginning'}, all chores: nothing to release${excluded}`;
   }
   const strongest = strongestLevel(plan.prs.map((pr) => pr.final));
   const drivers = plan.prs.filter((pr) => pr.final === strongest).map((pr) => `#${pr.number}`);
   const overruled = plan.disagreements.length > 0 ? `; ${plan.disagreements.length} label(s) overruled by API evidence` : '';
-  return `${plan.currentVersion} -> ${plan.nextVersion}: ${strongest} from ${drivers.join(', ')}${overruled}`;
+  return `${plan.currentVersion} -> ${plan.nextVersion}: ${strongest} from ${drivers.join(', ')}${overruled}${excluded}`;
 }
 
 function currentVersionOf(tag: Tag | null): string {
@@ -192,9 +205,10 @@ export async function scout(deps: ScoutDeps): Promise<Plan> {
   await deps.git.fetch(deps.repoDir);
   const tag = await deps.github.getLatestTag();
   const merged = await deps.github.listMergedPrsSince(tag ? { sha: tag.sha } : { date: EPOCH });
+  const excludedReleasePrs = merged.filter((pr) => isCrewReleasePr(pr, deps.releasePrNumbers)).map((pr) => pr.number);
   const api = new ApiReader(deps);
   const prs: PlanPr[] = [];
-  for (const pr of merged) {
+  for (const pr of merged.filter((candidate) => !excludedReleasePrs.includes(candidate.number))) {
     prs.push(await examinePr(deps, api, pr));
   }
   const currentVersion = currentVersionOf(tag);
@@ -204,6 +218,7 @@ export async function scout(deps: ScoutDeps): Promise<Plan> {
     nextVersion: nextVersion(currentVersion, prs.map((pr) => pr.final)),
     prs,
     disagreements: prs.filter((pr) => pr.disagreement).map(toDisagreement),
+    excludedReleasePrs,
   };
   const plan: Plan = { ...draft, reason: explainPlan(draft) };
   writeArtifact(deps.run, 'plan.json', plan);
