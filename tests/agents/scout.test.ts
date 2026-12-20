@@ -108,3 +108,63 @@ describe('scout', () => {
     expect(empty.reason).toBe('nothing merged since the beginning');
   });
 });
+
+const PARSE_V1 = `export function parseFilename(input = '', { strict }: { strict: any }): string | undefined {
+  const name = input.split('/').pop();
+  return strict && !name?.includes('.') ? undefined : name;
+}
+export function size(input: string | number): number {
+  return String(input).length;
+}
+`;
+const PARSE_V2 = `export function parseFilename(input = '', opts?: { strict?: boolean }): string | undefined {
+  const name = input.split('/').pop();
+  return opts?.strict && !name?.includes('.') ? undefined : name;
+}
+export function size(input: string | number): number {
+  return String(input).length;
+}
+`;
+const PARSE_V3 = PARSE_V2.replace('input: string | number', 'input: string').replace('String(input)', 'input');
+
+describe('scout checker pass', () => {
+  let upstream: UpstreamRepo;
+  let plan: Plan;
+
+  beforeAll(async () => {
+    upstream = createUpstream();
+    const tagSha = upstream.commit('chore: v1.5.4', { 'src/index.ts': PARSE_V1 });
+    const optional = upstream.commit('fix(parseFilename): use optional chaining to access `opts.strict`', { 'src/index.ts': PARSE_V2 });
+    const narrowed = upstream.commit('fix: size takes strings', { 'src/index.ts': PARSE_V3 });
+    const github = new FakeGitHub();
+    github.tags = [{ name: 'v1.5.4', sha: tagSha }];
+    github.merged = [
+      mergedPr(1, 'fix(parseFilename): use optional chaining to access `opts.strict`', optional),
+      mergedPr(2, 'fix: size takes strings', narrowed),
+    ];
+    const git = createGit();
+    const repoDir = join(upstream.root, 'clone');
+    await git.ensureClone(upstream.dir, repoDir);
+    plan = await scout({ github, git, repoDir, run: { runsDir: join(upstream.root, 'runs'), runId: 'run-1' } });
+  });
+
+  afterAll(() => rmSync(upstream.root, { recursive: true, force: true }));
+
+  it('keeps a fix a fix when every old call still compiles (the parseFilename false positive)', () => {
+    expect(plan.prs[0]).toMatchObject({ label: 'fix', evidence: 'chore', final: 'fix', disagreement: false });
+    expect(plan.prs[0]?.apiDiff.changed).toEqual([
+      expect.objectContaining({ name: 'parseFilename', compatible: true, decidedBy: 'checker' }),
+    ]);
+  });
+
+  it('still catches a narrowed parameter as breaking, decided by the checker', () => {
+    expect(plan.prs[1]).toMatchObject({ label: 'fix', evidence: 'breaking', final: 'breaking' });
+    expect(plan.prs[1]?.apiDiff.changed).toEqual([
+      expect.objectContaining({ name: 'size', compatible: false, decidedBy: 'checker' }),
+    ]);
+  });
+
+  it('plans a major only because of the narrowing', () => {
+    expect(plan).toMatchObject({ currentVersion: '1.5.4', nextVersion: '2.0.0', disagreements: [expect.objectContaining({ number: 2 })] });
+  });
+});

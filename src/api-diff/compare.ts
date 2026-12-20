@@ -7,8 +7,21 @@ export interface ApiChange {
   name: string;
   before: ApiEntry;
   after: ApiEntry;
-  /** True only when the change appended optional parameters and nothing else. */
+  /** Whether code written against `before` still compiles against `after`. */
   compatible: boolean;
+  /**
+   * A compatible change that gives callers something new (parameters, properties): a feature.
+   * A compatible change that only loosens or tidies types is no evidence of a feature, so a
+   * `fix:` that makes an option optional stays a fix.
+   */
+  extension: boolean;
+  /**
+   * How `compatible` was decided: `text` is the cheap signature-text rule (only appended optional
+   * parameters are compatible), `checker` the TypeScript assignability probe in `check.ts`.
+   */
+  decidedBy: 'checker' | 'text';
+  /** Why: the checker's diagnostics, or why the text rule had to decide. */
+  reason?: string;
 }
 
 export interface ApiDiff {
@@ -62,7 +75,7 @@ function classify(removed: number, added: number, changed: readonly ApiChange[])
   if (removed > 0 || changed.some((change) => !change.compatible)) {
     return 'breaking';
   }
-  return added > 0 || changed.length > 0 ? 'feature' : 'none';
+  return added > 0 || changed.some((change) => change.extension) ? 'feature' : 'none';
 }
 
 export function compareApi(before: readonly ApiEntry[], after: readonly ApiEntry[]): ApiDiff {
@@ -75,9 +88,15 @@ export function compareApi(before: readonly ApiEntry[], after: readonly ApiEntry
     if (!original || (original.kind === entry.kind && original.signature === entry.signature)) {
       return [];
     }
-    return [{ name: entry.name, before: original, after: entry, compatible: isCompatibleChange(original, entry) }];
+    const compatible = isCompatibleChange(original, entry);
+    return [{ name: entry.name, before: original, after: entry, compatible, extension: compatible, decidedBy: 'text' }];
   });
   return { removed, added, changed, classification: classify(removed.length, added.length, changed) };
+}
+
+/** `diff` with its changed entries replaced (e.g. by the checker pass) and its classification redone. */
+export function withChanges(diff: ApiDiff, changed: ApiChange[]): ApiDiff {
+  return { ...diff, changed, classification: classify(diff.removed.length, diff.added.length, changed) };
 }
 
 const LABEL_PATTERN = /^(\w+)(?:\([^)]*\))?(!)?:/;

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { classifyPr, compareApi, type ApiDiff } from '../api-diff/compare.js';
+import { checkChanges, decideByText } from '../api-diff/check.js';
+import { classifyPr, compareApi, withChanges, type ApiDiff } from '../api-diff/compare.js';
 import { DEFAULT_ENTRY, extractApi, type ApiEntry } from '../api-diff/extract.js';
 import { strongestLevel, type ChangeLevel } from '../classification.js';
 import type { GitHubPort, MergedPr, Tag } from '../github/client.js';
@@ -13,7 +14,15 @@ export interface ApiDiffSummary {
   classification: ApiDiff['classification'];
   removed: string[];
   added: string[];
-  changed: { name: string; compatible: boolean; before: string; after: string }[];
+  changed: {
+    name: string;
+    compatible: boolean;
+    /** Whether the type checker or the signature-text rule decided `compatible`. */
+    decidedBy: 'checker' | 'text';
+    reason?: string;
+    before: string;
+    after: string;
+  }[];
 }
 
 export interface PlanPr {
@@ -69,6 +78,8 @@ function summarize(diff: ApiDiff): ApiDiffSummary {
     changed: diff.changed.map((change) => ({
       name: change.name,
       compatible: change.compatible,
+      decidedBy: change.decidedBy,
+      ...(change.reason === undefined ? {} : { reason: change.reason }),
       before: change.before.signature,
       after: change.after.signature,
     })),
@@ -114,9 +125,29 @@ async function beforeShaOf(deps: ScoutDeps, pr: MergedPr): Promise<string> {
   return (await deps.git.revParse(deps.repoDir, `${pr.mergeCommitSha}^1`)) ?? pr.baseSha;
 }
 
+/**
+ * The checker pass, run only when the text diff reports changed entries: both commits are checked
+ * out side by side and one program decides every changed name (see `api-diff/check.ts`).
+ */
+async function checkDiff(deps: ScoutDeps, beforeSha: string, afterSha: string, diff: ApiDiff): Promise<ApiDiff> {
+  const entry = deps.apiEntry ?? DEFAULT_ENTRY;
+  try {
+    const changed = await deps.git.withDetachedWorktree(deps.repoDir, beforeSha, (beforeDir) =>
+      deps.git.withDetachedWorktree(deps.repoDir, afterSha, (afterDir) =>
+        checkChanges({ beforeDir, afterDir, entry, changes: diff.changed }),
+      ),
+    );
+    return withChanges(diff, changed);
+  } catch (error) {
+    const reason = `checker pass failed: ${error instanceof Error ? error.message : String(error)}`;
+    return withChanges(diff, diff.changed.map((change) => decideByText(change, reason)));
+  }
+}
+
 async function examinePr(deps: ScoutDeps, api: ApiReader, pr: MergedPr): Promise<PlanPr> {
   const beforeSha = await beforeShaOf(deps, pr);
-  const diff = compareApi(await api.at(beforeSha), await api.at(pr.mergeCommitSha));
+  const textDiff = compareApi(await api.at(beforeSha), await api.at(pr.mergeCommitSha));
+  const diff = textDiff.changed.length > 0 ? await checkDiff(deps, beforeSha, pr.mergeCommitSha, textDiff) : textDiff;
   const classification = classifyPr({ title: pr.title, body: pr.body, apiDiff: diff });
   return {
     number: pr.number,

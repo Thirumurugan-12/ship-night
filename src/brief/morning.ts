@@ -72,10 +72,18 @@ function riskyLines(release: BriefRelease): string[] {
   const trusted = titleOnly.length > 0
     ? [`- **v${release.version}**: ${titleOnly.length} PR(s) changed no public API, so their level rests on their titles alone (${titleOnly.map((pr) => `#${pr.number}`).join(', ')}).`]
     : [];
+  const textDecided = prs.flatMap((pr) =>
+    pr.apiDiff.changed
+      .filter((change) => change.decidedBy === 'text')
+      .map((change) => `#${pr.number} \`${change.name}\` (${change.reason ?? 'text rule'})`),
+  );
+  const guessed = textDecided.length > 0
+    ? [`- **v${release.version}**: the type checker could not judge ${textDecided.length} changed export(s), so the strict text rule did: ${textDecided.join('; ')}.`]
+    : [];
   const rounds = release.proof?.verdict === 'pass' && release.proof.rounds.length > 0
     ? [`- **v${release.version}** needed ${release.proof.rounds.length} Tirion repair round(s) before SonarQube was happy. The fixes are in the release PR; worth a glance.`]
     : [];
-  return [...disagreements, ...trusted, ...rounds];
+  return [...disagreements, ...trusted, ...guessed, ...rounds];
 }
 
 function refusedLines(release: BriefRelease): string[] {

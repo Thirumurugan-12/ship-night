@@ -75,6 +75,26 @@ describe('morning brief', () => {
     expect(renderMorningBrief(sampleData())).toMatchSnapshot();
   });
 
+  it('lists changed exports the type checker could not judge under Risky', () => {
+    const data = sampleData();
+    const [release] = data.releases;
+    const pr = release?.plan?.prs[0];
+    if (!pr) {
+      throw new Error('sample plan has no PR');
+    }
+    pr.apiDiff = {
+      ...pr.apiDiff,
+      changed: [
+        { name: 'Parser', compatible: false, decidedBy: 'text', reason: 'class changes are breaking unless identical', before: 'a', after: 'b' },
+        { name: 'join', compatible: true, decidedBy: 'checker', before: 'c', after: 'd' },
+      ],
+    };
+    const markdown = renderMorningBrief(data);
+    expect(markdown).toContain('could not judge 1 changed export(s)');
+    expect(markdown).toContain('#12 `Parser` (class changes are breaking unless identical)');
+    expect(markdown).not.toContain('`join`');
+  });
+
   it('renders a quiet night', () => {
     const markdown = renderMorningBrief({ repo: 'acme/widgets', generatedAt: NOW, restarts: 0, releases: [] });
     expect(markdown).toContain('- Nothing shipped.');
