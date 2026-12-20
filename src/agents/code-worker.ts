@@ -14,6 +14,17 @@ export interface CodeResult {
   summary: string;
   /** What the worker says it changed; Ship Night checks git instead of trusting this. */
   changedFiles: string[];
+  /** Files outside the allowed list that the worker itself already reverted (still a scope breach). */
+  revertedOutside?: string[];
+  costUsd?: number;
+  tokens?: TokenUsage;
+  durationMs?: number;
+}
+
+export interface TokenUsage {
+  input?: number;
+  output?: number;
+  total?: number;
 }
 
 /** Stands in for Tirion: the only thing allowed to edit files in the target repository. */
@@ -39,8 +50,9 @@ export async function runScoped(worker: CodeWorker, git: Git, task: CodeTask): P
   const result = await worker.run(task);
   const after = await git.diffNameOnly(task.cwd);
   const allowed = new Set(task.allowedFiles);
-  const outside = after.filter((file) => !allowed.has(file) && !dirtyBefore.has(file));
-  await git.revertPaths(task.cwd, outside);
+  const leftOutside = after.filter((file) => !allowed.has(file) && !dirtyBefore.has(file));
+  await git.revertPaths(task.cwd, leftOutside);
+  const outside = [...new Set([...leftOutside, ...(result.revertedOutside ?? [])])].sort((a, b) => a.localeCompare(b));
   return { result, changed: after.filter((file) => allowed.has(file)), outside };
 }
 

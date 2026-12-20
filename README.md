@@ -1,6 +1,6 @@
 # Ship Night
 
-An overnight release crew. It reads the PRs merged since the last tag, checks the public API instead of trusting PR labels, has Tirion write the changelog and the version bump, waits for SonarQube to pass the release branch, and leaves one release PR, one draft release and an honest morning brief.
+An overnight release crew built on Omega. It reads the PRs merged since the last tag, checks the public API instead of trusting PR labels, has Tirion write the changelog and the version bump, waits for SonarQube to pass the release PR, and leaves one release PR, one draft release and an honest morning brief.
 
 Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) with Tirion, Omega and SonarQube Cloud.
 
@@ -8,8 +8,134 @@ Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hack
 
 Release tools trust the label. If a PR that removes a public function is tagged `fix:`, semantic-release, release-please and changesets all ship it as a patch, and every user on `^1.4` breaks the next morning.
 
-Ship Night checks the code instead of the label. It diffs the public API for every merged PR, forces a major version when the evidence says so, has Tirion write the changelog and the bump, refuses to open the release PR until SonarQube passes it, and survives being killed at any step without creating a second PR, tag or release.
+Ship Night checks the code instead of the label. It diffs the public API for every merged PR, forces a major version when the evidence says so, has Tirion write the changelog and the bump, refuses to merge the release PR until SonarQube passes it, and survives being killed at any step without creating a second PR, tag or release.
 
-## Status
+## Architecture
 
-Work in progress. The crew is being built with Tirion during the hackathon (17–23 December 2026).
+```mermaid
+flowchart LR
+  subgraph Omega["Omega workflow ship-night-release (checkpoint per superstep)"]
+    direction LR
+    S["1 Scout<br/>scout.plan<br/>API diff → semver"] --> D["2-4 Drafter<br/>branch · changelog · push"]
+    D --> O["5 Shipper<br/>open_pr (draft)"]
+    O --> P["6 Prover<br/>verify"]
+    P --> M["7 Shipper<br/>merge · tag · draft release"]
+    M --> B["8 Shipper<br/>brief"]
+  end
+  D -- "scoped prompt:<br/>CHANGELOG.md, package.json" --> T(["Tirion<br/>(Omega supervised CLI subagent)"])
+  P <-- "new issues → repair prompt<br/>(max 3 rounds)" --> T
+  P -- "quality gate + new issues<br/>for the PR" --> Q[("SonarQube Cloud")]
+  Omega -. "beginStep / completeStep<br/>effects (local check)" .-> L[("Ledger<br/>state/ledger.db")]
+  Omega -. "checkpoints" .-> C[("state/checkpoints/")]
+  M -- "remote checks before every write" --> G[("GitHub")]
+  B --> R["reports/morning.md"]
+```
+
+Each box is a `toolStep` of one Omega workflow (`src/crew.ts`), backed by a registered Omega tool that calls the agent function, records the step in the ledger and logs it as `N of 8`. Steps that touch the network carry an Omega retry policy (3 attempts, 5 s backoff); refusals are never retried.
+
+## Pull the plug
+
+Kill it at any moment and start it again. That is the whole recovery procedure:
+
+```bash
+kill -9 <pid of the crew>   # or Ctrl-C, or pull the power cord
+npm start                   # same command as the first run; there is no --resume flag
+```
+
+Or let the script do it at a random moment and count the results on GitHub:
+
+```bash
+scripts/pull-the-plug.sh        # kill -9 after a random 20-120 s
+scripts/pull-the-plug.sh 45     # ... after 45 s
+```
+
+What you will see in `runs/night-shift.log` after the restart:
+
+```
+2026-12-20 02:14:07  system  took over a stale lock from pid 48121 on night-box (last heartbeat 2026-12-20T02:13:41.512Z)
+2026-12-20 02:14:07  system  process started
+2026-12-20 02:14:07  system  resumed v2.0.0 at step 5 of 8 (shipper.open_pr)
+2026-12-20 02:14:08  shipper  shipper.open_pr  5 of 8 started (attempt 2)
+2026-12-20 02:14:09  shipper  shipper.open_pr  5 of 8 done: release PR #31 https://github.com/…/pull/31
+```
+
+Finished steps are not run again: the Omega workflow resumes from its last checkpoint, so Scout, Drafter and Tirion are not called. The step that was cut off is re-entered, and every external write in it is checked against the remote first:
+
+| Effect | Remote check before writing | On restart |
+|---|---|---|
+| push release branch | branch exists on the remote at the same commit? | reuse; never force-push |
+| version bump + changelog | worktree `package.json` already at the version and `CHANGELOG.md` has the section? | skip Tirion, keep the commit |
+| open release PR | any PR (any state) with head `release/vX.Y.Z`? | reuse its number; never open a second |
+| merge PR | PR already merged? | skip |
+| create tag | tag exists? on the merge commit? | skip if same; refuse and report if not |
+| create draft release | release for the tag exists (drafts included)? | reuse |
+
+`scripts/pull-the-plug.sh` ends by asking GitHub (via `gh`) how many release PRs, tags and releases exist for the version, and fails unless it is exactly one of each.
+
+## How to run
+
+```bash
+npm install
+cp .env.example .env      # set TARGET_REPO, and GITHUB_TOKEN unless `gh auth login` is done
+gh auth setup-git         # so git can push release branches to the target
+npm start
+```
+
+`npm start` builds, then loops: acquire the lock, resume the active release or run Scout, sleep `CYCLE_MINUTES` (heartbeat every 10 minutes), repeat. `MAX_CYCLES` and `RUN_HOURS` stop it cleanly; SIGINT/SIGTERM release the lock and exit. A cycle that fails is logged with its step and resumed on the next cycle. If another live crew holds `runs/.lock`, the new one logs that and exits 0.
+
+Outputs: `runs/night-shift.log` and `runs/night-shift.jsonl` (append-only, fsync'd per line), handoff artifacts in `runs/<run-id>/` (`plan.json`, `draft.json`, `pr.json`, `proof.json`, `ship.json`), `reports/morning.md`.
+
+## The ledger
+
+`state/ledger.db` is SQLite through Node's built-in `node:sqlite` (WAL, one transaction per write), with three tables:
+
+- `releases`: one row per `repo@vX.Y.Z`, `active` → `shipped` or `refused`.
+- `steps`: one row per release step, keyed by `sha256(repo|version|step)`. A step is `running` (attempt + 1) before it starts and `done` only after its output is recorded in `detail` (the Plan, Draft, PR, Proof and outcome the morning brief reads). A step left `running` by a kill is re-entered.
+- `effects`: one row per external write, keyed by `sha256(repo|version|effect)`. Before every write: the local table (fast path), then the remote (the real check). A remote that already has it is recorded and reused.
+
+Omega's checkpoints are the second half: every `workflow.checkpointed` event is written to `state/checkpoints/<release>.json` (temp file + rename) and appended to `state/checkpoints.jsonl` before the next superstep starts. On start, an active release with a checkpoint is resumed with `runner.resume(workflow, { input }, { checkpoint })`; without one, the workflow runs again and the ledger skips every step that is `done`. A single-writer lock (`runs/.lock`, exclusive create, 15 s heartbeat, stale after 60 s or a dead pid) keeps two crews from writing at once.
+
+## Tirion and SonarQube
+
+Ship Night aims for the top of the ladder:
+
+- **Good**: SonarQube analyses the release PR.
+- **Better**: the crew reads the quality gate and the new issues for that PR through the SonarQube Web API, and refuses to merge on a failing gate.
+- **Best**: Omega agents read SonarQube's results and hand every code change to Tirion. Nothing merges until SonarQube passes it.
+
+Every code change in the target repository is made by Tirion. Ship Night only runs git plumbing around it (worktree, commit, push):
+
+- Drafter sends Tirion one scoped prompt: write the `CHANGELOG.md` section in the existing changelogen style and set the `package.json` version, nothing else.
+- Prover waits for SonarQube's analysis of the release PR, reads the gate and new issues, runs the target's tests, and when the gate fails sends the new issues to Tirion as one repair prompt naming exactly the flagged files (`src/tirion/repair.ts`). At most three rounds, then it refuses: the PR stays open, labelled `ship-night:refused`, with a comment explaining why.
+
+Tirion runs as an Omega supervised CLI subagent (`src/tirion/run.ts`): `createShellSubagentProfile` + `CommandSubagentRunner` under a `SubagentSupervisor` whose sessions are recorded in `state/subagents.json` (`FileSubagentSessionStore`, encrypted with a key in `OMEGA_HOME`). The command is `tirion --prompt - -C <worktree> --mode build --format result-json --prompt-permission-mode allow-and-record --timeout <s>` with the prompt on stdin, inside a `LocalSandbox` that starts from an empty environment plus `PATH`, `HOME` and the variables Tirion needs to find its config. Session id, final message, cost and tokens from the result JSON go into the step detail and the jsonl log. Afterwards git, not Tirion, says what changed: anything outside the allowed files is reverted and the step is refused.
+
+## The feeder (disclosure)
+
+The fork does not get real overnight merges, so **`scripts/feeder.ts` simulates a team by replaying real upstream history**. It is not part of the crew and never runs from `npm start`.
+
+```bash
+npm run feeder -- --reset v1.5.4   # one-time: force the FORK's main back to upstream v1.5.4,
+                                   # and delete the fork's newer version tags
+npm run feeder                     # replay the next 6 upstream (unjs/ufo) commits:
+                                   # one PR per commit with the original title and body, merged
+npm run feeder -- --count 3        # ... or the next 3
+npm run feeder -- --plant          # open and merge "fix: tidy query helpers", which renames
+                                   # an exported function in src/ (no breaking label)
+```
+
+It refuses to touch any repository that is not a fork owned by the authenticated user. Progress is kept in `state/feeder.json`, and replayed PRs say in their body which upstream commit they came from. The planted PR is the label-versus-evidence demo: Scout sees the removed export and releases a major version whatever the title says.
+
+## Setup
+
+- Node.js >= 22.18 (for `node:sqlite` and running `scripts/feeder.ts` directly), `git`, `gh`, `tirion` on `PATH` with a configured model.
+- A fork of `unjs/ufo` as the target, analysed by SonarQube Cloud with automatic analysis on (main and PRs).
+- `.env` from `.env.example`; every variable is documented there. `TARGET_REPO` is the only one without a usable default.
+
+## Tests
+
+```bash
+npm run typecheck && npm run lint && npm test && npm run build
+```
+
+vitest with coverage (`coverage/lcov.info`). The suite covers semver, API diff classification, label-vs-evidence disagreements, the lock, ledger transitions, a simulated crash after every remote write in the effects table, the Omega wiring (resume from a saved checkpoint does not re-run finished steps; a kill between the release PR's remote write and its ledger write opens no second PR), the Tirion subagent wrapper (driving a stand-in `tirion` executable through Omega's supervisor), and the main loop.

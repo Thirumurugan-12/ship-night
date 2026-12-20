@@ -1,12 +1,13 @@
 import { execFile } from 'node:child_process';
 import type { Git } from '../git/repo.js';
 import type { QualityGate, SonarIssue, SonarPort } from '../sonar/client.js';
+import { buildRepairPrompt, MAX_REPAIR_ROUNDS, repairFiles } from '../tirion/repair.js';
 import { writeArtifact, type RunContext } from './artifacts.js';
 import { describeOutside, runScoped, type CodeWorker } from './code-worker.js';
 import type { Draft } from './drafter.js';
 
 export const DEFAULT_TEST_COMMAND = 'pnpm install --frozen-lockfile && pnpm vitest run';
-export const MAX_REPAIR_ROUNDS = 3;
+export { buildRepairPrompt, formatIssue, MAX_REPAIR_ROUNDS, repairFiles } from '../tirion/repair.js';
 const OUTPUT_TAIL_CHARS = 4000;
 
 export interface TestResult {
@@ -82,31 +83,6 @@ interface Observation {
 type Observed = Observation | { timedOut: string };
 
 const passes = (observation: Observation): boolean => observation.gate.status === 'OK' && observation.tests.ok;
-
-export function formatIssue(issue: SonarIssue): string {
-  return `- [${issue.rule}] ${issue.file}:${issue.line ?? '?'} ${issue.message} (${issue.severity.toLowerCase()})`;
-}
-
-export function repairFiles(issues: readonly SonarIssue[]): string[] {
-  return [...new Set(issues.map((issue) => issue.file).filter(Boolean))].sort((a, b) =>
-    a.localeCompare(b),
-  );
-}
-
-/** One scoped repair prompt: the exact issues and the exact files Tirion may touch. */
-export function buildRepairPrompt(issues: readonly SonarIssue[], allowedFiles: readonly string[], round: number): string {
-  return [
-    `SonarQube reports new issues on this release branch (repair round ${round} of ${MAX_REPAIR_ROUNDS}). Fix them.`,
-    '',
-    'Issues (rule, file:line, message):',
-    ...issues.map(formatIssue),
-    '',
-    'You may change exactly these files and no others:',
-    ...allowedFiles.map((file) => `- ${file}`),
-    '',
-    'Keep behaviour and the public API unchanged. Do not run git commands, install packages, or edit tests.',
-  ].join('\n');
-}
 
 /** Why the remaining failure is not something a repair round can fix, or null if it is. */
 function unrepairable(observation: Observation): string | null {
