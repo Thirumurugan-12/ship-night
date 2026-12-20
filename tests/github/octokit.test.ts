@@ -144,4 +144,60 @@ describe('OctokitGitHub (offline, through an injected fetch)', () => {
     expect(requests.find((request) => request.key === `POST ${REPO}/git/refs`)?.body).toEqual({ ref: 'refs/tags/v2.0.0', sha: 'merge-sha' });
     expect(requests.at(-1)?.body).toEqual({ tag_name: 'v2.0.0', name: 'v2.0.0', body: 'notes', target_commitish: 'merge-sha', draft: true });
   });
+
+  describe('timeouts and retries', () => {
+    const noWait = { sleep: async () => undefined };
+
+    it('retries a read after a 502 and a secondary rate limit (403 with retry-after), honouring retry-after', async () => {
+      const answers = [
+        { status: 502, json: { message: 'Bad Gateway' } },
+        { status: 403, json: { message: 'You have exceeded a secondary rate limit' }, headers: { 'retry-after': '1' } },
+        { status: 200, json: { name: 'release/v2.0.0', commit: { sha: 'tip' } } },
+      ];
+      const sleeps: number[] = [];
+      let calls = 0;
+      const fetch = async (): Promise<Response> => {
+        const answer = answers[calls++] ?? { status: 500, json: {} };
+        return new Response(JSON.stringify(answer.json), {
+          status: answer.status,
+          headers: { 'content-type': 'application/json', ...('headers' in answer ? answer.headers : {}) },
+        });
+      };
+      const github = new OctokitGitHub({ repo: 'acme/widgets', token: 't', fetch, retry: { sleep: async (ms) => void sleeps.push(ms) } });
+      await expect(github.getBranch('release/v2.0.0')).resolves.toEqual({ name: 'release/v2.0.0', sha: 'tip' });
+      expect(calls).toBe(3);
+      expect(sleeps).toEqual([2_000, 1_000]);
+    });
+
+    it('times out a read that never answers, tries 3 times, then fails the call', async () => {
+      let calls = 0;
+      const fetch = (): Promise<Response> => {
+        calls++;
+        return new Promise<Response>(() => undefined);
+      };
+      const github = new OctokitGitHub({ repo: 'acme/widgets', token: 't', fetch, timeoutMs: 20, retry: noWait });
+      await expect(github.getPr(7)).rejects.toThrow(/timed out/);
+      expect(calls).toBe(3);
+    });
+
+    it('never retries a create: a timed-out POST is sent once and fails', async () => {
+      let calls = 0;
+      const fetch = (): Promise<Response> => {
+        calls++;
+        return new Promise<Response>(() => undefined);
+      };
+      const github = new OctokitGitHub({ repo: 'acme/widgets', token: 't', fetch, timeoutMs: 20, retry: noWait });
+      const failure = github.createPr({ head: 'release/v2.0.0', base: 'main', title: 't', body: 'b', draft: true });
+      await expect(failure).rejects.toThrow(/timed out/);
+      // Octokit reports the failed fetch as status 500, which ensureEffect treats as "may have landed".
+      await expect(failure).rejects.toMatchObject({ status: 500 });
+      expect(calls).toBe(1);
+    });
+
+    it('does not retry a 404 (an expected answer of a remote check)', async () => {
+      const { github, requests } = client({});
+      await expect(github.getBranch('nope')).resolves.toBeNull();
+      expect(requests).toHaveLength(1);
+    });
+  });
 });

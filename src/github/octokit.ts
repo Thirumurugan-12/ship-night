@@ -15,6 +15,7 @@ import {
   type RepoRef,
   type Tag,
 } from './client.js';
+import { DEFAULT_HTTP_TIMEOUT_MS, resilientFetch, retryPolicy, type RetryPolicy } from '../net/retry.js';
 import { ghBin } from '../system/executables.js';
 
 const execFileAsync = promisify(execFile);
@@ -22,7 +23,8 @@ const execFileAsync = promisify(execFile);
 /** `GITHUB_TOKEN`, or else whatever `gh auth token` prints. */
 export async function resolveGitHubToken(
   env: NodeJS.ProcessEnv = process.env,
-  readGhToken: () => Promise<string> = async () => (await execFileAsync(ghBin(), ['auth', 'token'])).stdout,
+  readGhToken: () => Promise<string> = async () =>
+    (await execFileAsync(ghBin(), ['auth', 'token'], { timeout: 30_000, killSignal: 'SIGKILL' })).stdout,
 ): Promise<string> {
   const fromEnv = env.GITHUB_TOKEN?.trim();
   if (fromEnv) {
@@ -89,10 +91,23 @@ export interface OctokitGitHubOptions {
   mergeMethod?: 'merge' | 'squash' | 'rebase';
   /** Replaces the HTTP layer (tests); defaults to the global fetch. */
   fetch?: typeof fetch;
+  /** Wall-clock limit of one HTTP request; default 60 s. */
+  timeoutMs?: number;
+  /** Retry policy for idempotent requests (GET); default 3 attempts with backoff. */
+  retry?: Partial<RetryPolicy>;
+  /** Told about each retry, e.g. to log it. */
+  onRetry?: (message: string) => void;
 }
 
 const PAGE = { per_page: 100 } as const;
 
+/**
+ * Every request has a timeout; reads are retried on transient failures (network errors, 5xx, 429
+ * and secondary rate limits, honouring `retry-after`). Writes (create PR, tag, release, merge,
+ * label, comment) are never retried here: one that timed out may have landed. Creates go through
+ * `ensureEffect`, which re-runs the remote check after a failed create and otherwise lets the step
+ * fail, so the next cycle resumes it from the ledger and checks the remote again before writing.
+ */
 export class OctokitGitHub implements GitHubPort {
   private readonly octokit: Octokit;
   private readonly ref: RepoRef;
@@ -105,7 +120,13 @@ export class OctokitGitHub implements GitHubPort {
       userAgent: 'ship-night',
       // Failed requests reject anyway; logging them would print every expected 404 of a remote check.
       log: { debug: () => undefined, info: () => undefined, warn: console.warn, error: () => undefined },
-      ...(options.fetch ? { request: { fetch: options.fetch } } : {}),
+      request: {
+        fetch: resilientFetch(options.fetch ?? ((input, init) => fetch(input, init)), {
+          timeoutMs: options.timeoutMs ?? DEFAULT_HTTP_TIMEOUT_MS,
+          policy: retryPolicy(options.retry),
+          onRetry: options.onRetry,
+        }),
+      },
     });
     this.ref = parseRepo(options.repo);
     this.baseBranch = options.baseBranch ?? 'main';
@@ -261,6 +282,10 @@ function toRelease(release: { id: number; tag_name: string; name: string | null;
 }
 
 /** The real port for `repo`, authenticated from the environment or the gh CLI. */
-export async function createOctokitGitHub(repo: string, baseBranch?: string): Promise<GitHubPort> {
-  return new OctokitGitHub({ repo, token: await resolveGitHubToken(), baseBranch });
+export async function createOctokitGitHub(
+  repo: string,
+  baseBranch?: string,
+  options: Pick<OctokitGitHubOptions, 'timeoutMs' | 'retry' | 'onRetry'> = {},
+): Promise<GitHubPort> {
+  return new OctokitGitHub({ repo, token: await resolveGitHubToken(), baseBranch, ...options });
 }

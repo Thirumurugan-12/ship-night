@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { loadConfig, type Config } from './config.js';
 import { Crew } from './crew.js';
-import { createGit } from './git/repo.js';
+import { createExecGit, createGit } from './git/repo.js';
 import { createOctokitGitHub } from './github/octokit.js';
 import { acquireLock, type LockHandle } from './ledger/lock.js';
 import { openLedger, type Ledger } from './ledger/store.js';
@@ -18,11 +18,17 @@ function processRunId(): string {
 
 const messageOf = (error: unknown): string => (error instanceof Error ? (error.stack ?? error.message) : String(error));
 
-async function buildCrew(config: Config, ledger: Ledger, logger: Logger): Promise<Crew> {
-  const git = createGit();
-  const github = await createOctokitGitHub(config.repo, config.baseBranch);
-  await git.ensureClone(`https://github.com/${config.repo}.git`, config.repoDir);
-  return new Crew(
+async function buildCrew(config: Config, ledger: Ledger, logger: Logger): Promise<{ crew: Crew; prepare: () => Promise<void> }> {
+  const retried = (agent: string) => (message: string) => logger.log({ agent, status: 'retry', message });
+  const git = createGit({
+    runner: createExecGit({ networkTimeoutMs: config.gitNetworkTimeoutSeconds * 1000 }),
+    onRetry: retried('git'),
+  });
+  const github = await createOctokitGitHub(config.repo, config.baseBranch, { onRetry: retried('github') });
+  // Cloned at the start of each cycle (a no-op once done), so a network failure fails that cycle
+  // and the next one tries again, instead of ending the process at startup.
+  const prepare = (): Promise<void> => git.ensureClone(`https://github.com/${config.repo}.git`, config.repoDir);
+  const crew = new Crew(
     {
       repo: config.repo,
       repoDir: config.repoDir,
@@ -38,7 +44,7 @@ async function buildCrew(config: Config, ledger: Ledger, logger: Logger): Promis
     {
       github,
       git,
-      sonar: new SonarClient({ token: config.sonarToken, baseUrl: config.sonarUrl }),
+      sonar: new SonarClient({ token: config.sonarToken, baseUrl: config.sonarUrl, onRetry: retried('sonar') }),
       worker: new TirionWorker({
         git,
         sessionStorePath: join(config.stateDir, 'subagents.json'),
@@ -49,6 +55,7 @@ async function buildCrew(config: Config, ledger: Ledger, logger: Logger): Promis
       logger,
     },
   );
+  return { crew, prepare };
 }
 
 /** `npm start`: one command, no flags. Reads its state and decides whether to resume or start. */
@@ -95,10 +102,13 @@ async function main(): Promise<number> {
   process.on('unhandledRejection', (reason) => logger.log({ agent: 'system', status: 'failed', message: `unhandled rejection: ${messageOf(reason)}` }));
 
   try {
-    const crew = await buildCrew(config, ledger, logger);
+    const { crew, prepare } = await buildCrew(config, ledger, logger);
     const end = await runLoop({
       logger,
-      runCycle: () => crew.runCycle(),
+      runCycle: async () => {
+        await prepare();
+        return crew.runCycle();
+      },
       cycleMinutes: config.cycleMinutes,
       maxCycles: config.maxCycles,
       runHours: config.runHours,

@@ -20,7 +20,7 @@ export interface DrafterDeps {
   /** `owner/name` of the target. */
   repo: string;
   repoDir: string;
-  /** Usually `work/worktrees`; each version gets `<dir>/vX.Y.Z`. */
+  /** Usually `~/.ship-night/work/<owner>_<name>/worktrees`; each version gets `<dir>/vX.Y.Z`. */
   worktreesDir: string;
   run: RunContext;
   baseBranch?: string;

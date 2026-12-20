@@ -18,7 +18,8 @@
  * with an ISO timestamp, to runs/feeder.log.
  *
  * Runs with Node's type stripping, so it imports only packages, the dependency-free
- * ../src/system/executables.ts and ./feeder-rules.ts (by their .ts names), nothing else from ../src.
+ * ../src/system/executables.ts and ../src/system/work-dir.ts, and ./feeder-rules.ts (by their .ts
+ * names), nothing else from ../src.
  */
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
@@ -26,11 +27,30 @@ import { dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Octokit } from '@octokit/rest';
 import { ghBin, gitBin } from '../src/system/executables.ts';
+import { resolveWorkDir } from '../src/system/work-dir.ts';
 import { parseFeederArgs, runBatch, type BatchLimits, type BatchResult, type UpstreamCommit } from './feeder-rules.ts';
 
 const STATE_PATH = resolve('state/feeder.json');
-const CLONE_DIR = resolve('work/feeder');
+let cloneDirPath: string | undefined;
+
+/**
+ * The feeder's clone, `<WORK_DIR>/feeder` (by default `~/.ship-night/work/<owner>_<name>/feeder`):
+ * outside this repository, like the crew's clone and worktrees.
+ */
+function cloneDir(): string {
+  cloneDirPath ??= join(
+    resolveWorkDir({
+      repo: process.env.TARGET_REPO?.trim() ?? '',
+      env: process.env,
+      cwd: process.cwd(),
+      home: resolve(process.env.SHIP_NIGHT_HOME?.trim() || '.'),
+    }),
+    'feeder',
+  );
+  return cloneDirPath;
+}
 const LOG_PATH = resolve('runs/feeder.log');
+const GIT_TIMEOUT_MS = (Number(process.env.GIT_NETWORK_TIMEOUT_SECONDS) || 120) * 1000;
 const PLANT_TITLE = 'fix: tidy query helpers';
 const PLANT_BRANCH = 'feeder/plant-tidy-query';
 const IDENTITY = ['-c', 'user.name=Ship Night feeder', '-c', 'user.email=ship-night-feeder@users.noreply.github.com'];
@@ -83,9 +103,17 @@ function log(message: string, stream: 'out' | 'err' = 'out'): void {
 
 const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
-function git(args: readonly string[], cwd = CLONE_DIR): string {
+function git(args: readonly string[], cwd = cloneDir()): string {
   try {
-    return execFileSync(gitBin(), [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    // Never hang on a dead connection: a wall-clock limit, no credential prompt, and curl aborts a stalled transfer.
+    return execFileSync(gitBin(), ['-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30', ...args], {
+      cwd,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+      timeout: GIT_TIMEOUT_MS,
+      killSignal: 'SIGKILL',
+      env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    });
   } catch (error) {
     const stderr = (error as { stderr?: string }).stderr?.trim();
     throw new Error(`git ${args.join(' ')} failed${stderr ? `: ${stderr}` : ''}`, { cause: error });
@@ -137,9 +165,9 @@ async function resolveTarget(octokit: Octokit): Promise<Target> {
 }
 
 function prepareClone(target: Target): void {
-  if (!existsSync(join(CLONE_DIR, '.git'))) {
-    mkdirSync(dirname(CLONE_DIR), { recursive: true });
-    git(['clone', '--quiet', `https://github.com/${target.owner}/${target.name}.git`, CLONE_DIR], dirname(CLONE_DIR));
+  if (!existsSync(join(cloneDir(), '.git'))) {
+    mkdirSync(dirname(cloneDir()), { recursive: true });
+    git(['clone', '--quiet', `https://github.com/${target.owner}/${target.name}.git`, cloneDir()], dirname(cloneDir()));
   }
   const remotes = git(['remote']).split('\n');
   if (!remotes.includes('upstream')) {
@@ -340,7 +368,7 @@ function trackedSources(): string[] {
 }
 
 function chooseRename(files: readonly string[]): [string, string] {
-  const sources = files.filter((file) => file.startsWith('src/')).map((file) => readFileSync(join(CLONE_DIR, file), 'utf8'));
+  const sources = files.filter((file) => file.startsWith('src/')).map((file) => readFileSync(join(cloneDir(), file), 'utf8'));
   const exported = (name: string): boolean => sources.some((text) => new RegExp(`export\\s+(async\\s+)?function\\s+${name}\\b`).test(text));
   const known = PLANT_CANDIDATES.find(([from]) => exported(from));
   if (known) {
@@ -365,7 +393,7 @@ async function plant(octokit: Octokit, target: Target): Promise<void> {
   const [from, to] = chooseRename(files);
   const word = new RegExp(`\\b${from}\\b`, 'g');
   for (const file of files) {
-    const path = join(CLONE_DIR, file);
+    const path = join(cloneDir(), file);
     const text = readFileSync(path, 'utf8');
     if (word.test(text)) {
       writeFileSync(path, text.replace(word, to));

@@ -21,7 +21,7 @@ Pitch: *release tools trust the label; Ship Night checks the code.* A PR titled 
 
 - Configured by env: `TARGET_REPO=Thirumurugan-12/ufo` (a fork of unjs/ufo, MIT, pnpm, vitest, single package, exports in `src/index.ts`).
 - SonarQube Cloud project for the target: `SONAR_TARGET_PROJECT_KEY=Thirumurugan-12_ufo`, organization `thirumurugan-12`, automatic analysis on (main branch and PRs are analysed by SonarQube Cloud itself). Read results through the public Web API (`https://sonarcloud.io/api/...`); a `SONAR_TOKEN` is optional.
-- Local clone lives in `work/target` (git-ignored). Release work happens in a git worktree per version under `work/worktrees/vX.Y.Z`.
+- Local clone lives in `<WORK_DIR>/target`, release work in a git worktree per version under `<WORK_DIR>/worktrees/vX.Y.Z`. `WORK_DIR` defaults to `~/.ship-night/work/<owner>_<name>` and must lie outside Ship Night's repository (and outside the git repository of `SHIP_NIGHT_HOME`), so the target's tools never find Ship Night's config files when they search upward; the crew refuses to start otherwise.
 
 ## Cycle and schedule
 

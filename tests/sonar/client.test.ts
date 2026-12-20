@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SonarClient, SonarError, trimTrailingSlashes, type FetchLike } from '../../src/sonar/client.js';
+import { SonarClient, SonarError, trimTrailingSlashes, type FetchLike, type FetchResponse } from '../../src/sonar/client.js';
 
 /** A fetch that answers each URL path with the next queued body, recording the URLs asked for. */
 function fakeFetch(...bodies: unknown[]) {
@@ -86,8 +86,42 @@ describe('SonarClient', () => {
   });
 
   it('throws a SonarError on an HTTP error', async () => {
-    const { fetch } = fakeFetch();
+    const { fetch, urls } = fakeFetch();
     await expect(new SonarClient({ fetch }).projectStatus(KEY)).rejects.toBeInstanceOf(SonarError);
+    expect(urls).toHaveLength(1); // a 404 is an answer, not a transient failure
+  });
+
+  it('retries a GET after a 503, a 429 (honouring retry-after) and a network error', async () => {
+    const sleeps: number[] = [];
+    const answers: (() => Promise<FetchResponse>)[] = [
+      async () => ({ ok: false, status: 503, json: async () => ({}) }),
+      async () => ({ ok: false, status: 429, headers: new Headers({ 'retry-after': '3' }), json: async () => ({}) }),
+      async () => {
+        throw new TypeError('fetch failed');
+      },
+      async () => ({ ok: true, status: 200, json: async () => ({ projectStatus: { status: 'OK' } }) }),
+    ];
+    const fetch: FetchLike = () => {
+      const next = answers.shift();
+      return next ? next() : Promise.reject(new Error('unexpected request'));
+    };
+    const client = new SonarClient({ fetch, sleep: async (ms) => void sleeps.push(ms), retry: { attempts: 4 } });
+    await expect(client.projectStatus(KEY)).resolves.toMatchObject({ status: 'OK' });
+    expect(sleeps).toEqual([2_000, 3_000, 8_000]);
+  });
+
+  it('times out a request that never answers, 3 attempts in all, with a signal on each', async () => {
+    const signals: (AbortSignal | undefined)[] = [];
+    const fetch: FetchLike = (_url, init) => {
+      signals.push(init.signal);
+      return new Promise<FetchResponse>(() => undefined);
+    };
+    const retries: string[] = [];
+    const client = new SonarClient({ fetch, timeoutMs: 20, sleep: async () => undefined, onRetry: (message) => retries.push(message) });
+    await expect(client.projectStatus(KEY)).rejects.toThrow('SonarQube api/qualitygates/project_status timed out');
+    expect(signals).toHaveLength(3);
+    expect(signals.every((signal) => signal?.aborted)).toBe(true);
+    expect(retries).toHaveLength(2);
   });
 
   describe('waitForPullRequestAnalysis', () => {

@@ -1,4 +1,4 @@
-import { findEffect, replaceEffect } from '../ledger/effects.js';
+import { createOrFindLanded, findEffect, replaceEffect } from '../ledger/effects.js';
 import { isClosedUnmerged } from './client.js';
 import { EFFECT, ensureScopedEffect, type EffectContext, type Ensured } from './context.js';
 
@@ -31,9 +31,12 @@ async function reuseRecordedPr(ctx: EffectContext, input: ReleasePrInput, record
   }
   ctx.warn?.(`release PR #${recorded} was closed without merging; opening a fresh PR for ${input.head}`);
   const found = await findUsablePr(ctx, input.head);
-  const number = found ?? (await createReleasePr(ctx, input));
+  const { id: number, source } =
+    found === null
+      ? await createOrFindLanded(() => createReleasePr(ctx, input), () => findUsablePr(ctx, input.head))
+      : { id: found, source: 'remote' as const };
   replaceEffect(ctx.ledger, { repo: ctx.repo, version: ctx.version, type: EFFECT.releasePr }, String(number));
-  return { value: number, source: found === null ? 'created' : 'remote' };
+  return { value: number, source };
 }
 
 /**

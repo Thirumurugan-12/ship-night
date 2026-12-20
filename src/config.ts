@@ -1,5 +1,6 @@
-import { resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { parseRepo } from './github/client.js';
+import { resolveWorkDir } from './system/work-dir.js';
 
 export interface Config {
   repo: string;
@@ -7,8 +8,13 @@ export interface Config {
   sonarProjectKey: string;
   sonarToken?: string;
   sonarUrl?: string;
-  /** Root everything below is relative to (`work/`, `runs/`, `state/`, `reports/`). */
+  /** Root of `runs/`, `state/` and `reports/` (SHIP_NIGHT_HOME, default the working directory). */
   home: string;
+  /**
+   * Target clone and release worktrees (WORK_DIR, default `~/.ship-night/work/<owner>_<name>`);
+   * always outside Ship Night's repository.
+   */
+  workDir: string;
   repoDir: string;
   worktreesDir: string;
   runsDir: string;
@@ -22,6 +28,8 @@ export interface Config {
   tirionCommand: string;
   tirionTimeoutSeconds: number;
   analysisTimeoutMinutes: number;
+  /** Wall-clock limit of one git network command (fetch, ls-remote, push, clone, pull). */
+  gitNetworkTimeoutSeconds: number;
 }
 
 function optionalNumber(env: NodeJS.ProcessEnv, name: string): number | undefined {
@@ -46,6 +54,7 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
   }
   const { owner, repo: name } = parseRepo(repo);
   const home = resolve(cwd, optionalText(env, 'SHIP_NIGHT_HOME') ?? '.');
+  const workDir = resolveWorkDir({ repo: `${owner}/${name}`, env, cwd, home });
   return {
     repo: `${owner}/${name}`,
     baseBranch: optionalText(env, 'BASE_BRANCH') ?? 'main',
@@ -53,8 +62,9 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
     sonarToken: optionalText(env, 'SONAR_TOKEN'),
     sonarUrl: optionalText(env, 'SONAR_URL'),
     home,
-    repoDir: resolve(home, 'work/target'),
-    worktreesDir: resolve(home, 'work/worktrees'),
+    workDir,
+    repoDir: join(workDir, 'target'),
+    worktreesDir: join(workDir, 'worktrees'),
     runsDir: resolve(home, 'runs'),
     stateDir: resolve(home, 'state'),
     briefPath: resolve(home, 'reports/morning.md'),
@@ -65,5 +75,6 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
     tirionCommand: optionalText(env, 'TIRION_COMMAND') ?? 'tirion',
     tirionTimeoutSeconds: optionalNumber(env, 'TIRION_TIMEOUT_SECONDS') ?? 30 * 60,
     analysisTimeoutMinutes: optionalNumber(env, 'SONAR_ANALYSIS_TIMEOUT_MINUTES') ?? 30,
+    gitNetworkTimeoutSeconds: optionalNumber(env, 'GIT_NETWORK_TIMEOUT_SECONDS') ?? 120,
   };
 }

@@ -1,12 +1,23 @@
 import { isRecord, numberField, recordField, recordsField, stringField, type JsonRecord } from '../json.js';
+import {
+  callWithTimeout,
+  DEFAULT_HTTP_TIMEOUT_MS,
+  describeRetry,
+  isNetworkError,
+  responseVerdict,
+  retrying,
+  retryPolicy,
+  type RetryPolicy,
+} from '../net/retry.js';
 
 export interface FetchResponse {
   ok: boolean;
   status: number;
+  headers?: { get(name: string): string | null };
   json(): Promise<unknown>;
 }
 
-export type FetchLike = (url: string, init: { headers: Record<string, string> }) => Promise<FetchResponse>;
+export type FetchLike = (url: string, init: { headers: Record<string, string>; signal?: AbortSignal }) => Promise<FetchResponse>;
 
 /** Which analysis to read: a pull request, a branch, or (neither) the main branch. */
 export interface SonarScope {
@@ -62,6 +73,12 @@ export interface SonarClientOptions {
   fetch?: FetchLike;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  /** Wall-clock limit of one request; default 60 s. */
+  timeoutMs?: number;
+  /** Retries of a GET on network errors, timeouts, 429 and 5xx; default 3 attempts with backoff. */
+  retry?: Partial<RetryPolicy>;
+  /** Told about each retry, e.g. to log it. */
+  onRetry?: (message: string) => void;
 }
 
 export class SonarError extends Error {
@@ -151,6 +168,9 @@ export class SonarClient implements SonarPort {
   private readonly fetch: FetchLike;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly now: () => number;
+  private readonly timeoutMs: number;
+  private readonly retry: RetryPolicy;
+  private readonly onRetry: ((message: string) => void) | undefined;
 
   constructor(options: SonarClientOptions = {}) {
     this.baseUrl = trimTrailingSlashes(options.baseUrl ?? 'https://sonarcloud.io');
@@ -158,6 +178,9 @@ export class SonarClient implements SonarPort {
     this.fetch = options.fetch ?? ((url, init) => fetch(url, init));
     this.sleep = options.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
     this.now = options.now ?? Date.now;
+    this.timeoutMs = options.timeoutMs ?? DEFAULT_HTTP_TIMEOUT_MS;
+    this.retry = retryPolicy({ sleep: this.sleep, ...options.retry });
+    this.onRetry = options.onRetry;
   }
 
   async projectStatus(projectKey: string, scope?: SonarScope): Promise<QualityGate> {
@@ -219,7 +242,12 @@ export class SonarClient implements SonarPort {
     if (this.token) {
       headers.authorization = `Bearer ${this.token}`;
     }
-    const response = await this.fetch(url, { headers });
+    const send = (): Promise<FetchResponse> => callWithTimeout((signal) => this.fetch(url, { headers, signal }), this.timeoutMs, `SonarQube ${path}`);
+    const response = await retrying(send, this.retry, {
+      error: isNetworkError,
+      result: (answer) => (answer.ok ? false : responseVerdict(answer.status, answer.headers?.get('retry-after'))),
+      onRetry: (attempt, delayMs, reason) => this.onRetry?.(describeRetry(`SonarQube ${path}`, attempt, this.retry.attempts, delayMs, reason)),
+    });
     if (!response.ok) {
       throw new SonarError(`SonarQube ${path} answered ${response.status}`, response.status);
     }

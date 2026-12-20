@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CodeTask } from '../src/agents/code-worker.js';
 import type { TestRunner } from '../src/agents/prover.js';
 import { Crew, WORKFLOW_ID, type CrewPorts } from '../src/crew.js';
+import { GitError } from '../src/git/repo.js';
 import { findEffect } from '../src/ledger/effects.js';
 import { EFFECT } from '../src/github/context.js';
 import { openLedger, type Ledger } from '../src/ledger/store.js';
@@ -159,6 +160,22 @@ describe('crew (Omega workflow + ledger)', () => {
     expect(git.pushes).toHaveLength(1);
     expect(github.writes.createPr).toBe(1);
     expect(second.ledger.getSteps(RELEASE_ID).find((step) => step.step === 'prover.verify')?.attempt).toBe(2);
+  });
+
+  it('a git call that timed out after its retries fails the step with a clear log line, and the next cycle resumes', async () => {
+    const remoteBranchSha = vi
+      .spyOn(git, 'remoteBranchSha')
+      .mockRejectedValueOnce(
+        new GitError('git ls-remote --heads origin refs/heads/release/v1.4.1 timed out after 120 s and was killed (gave up after 3 attempts)', ['ls-remote'], '', true),
+      );
+    const first = startProcess(new FakeSonar([{ gate: 'OK', issues: [] }]));
+    await expect(first.crew.runCycle()).resolves.toMatchObject({ status: 'failed', step: 'drafter.branch', error: expect.stringContaining('timed out') });
+    expect(logText()).toMatch(/drafter\.branch {2}2 of 8 failed: git ls-remote .* timed out after 120 s and was killed \(gave up after 3 attempts\)/);
+
+    const second = startProcess(new FakeSonar([{ gate: 'OK', issues: [] }]));
+    await expect(second.crew.runCycle()).resolves.toEqual({ status: 'shipped', version: VERSION });
+    expect(logText()).toContain(`system  resumed v${VERSION} at step 2 of 8 (drafter.branch)`);
+    expect(remoteBranchSha.mock.calls.length).toBeGreaterThan(1);
   });
 
   it('killed between the release PR write and its ledger write, the restart opens no second PR', async () => {

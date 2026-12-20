@@ -85,6 +85,10 @@ npm start
 
 Outputs: `runs/night-shift.log` and `runs/night-shift.jsonl` (append-only, fsync'd per line), handoff artifacts in `runs/<run-id>/` (`plan.json`, `draft.json`, `pr.json`, `proof.json`, `ship.json`), `reports/morning.md`.
 
+The target clone and the release worktrees live **outside this repository**, in `WORK_DIR` (default `~/.ship-night/work/<owner>_<name>/`, with `target/`, `worktrees/vX.Y.Z/` and the feeder's `feeder/`). A worktree inside Ship Night's checkout let the target's tools search upward and find Ship Night's own config: vitest picked up `ship-night/vitest.config.ts`, found no tests and Prover refused a good release. `npm start` and the feeder refuse to start when `WORK_DIR` lies inside this repository or inside the git repository that holds `SHIP_NIGHT_HOME`. A `work/` directory left by an older version can be deleted.
+
+No network call can hang a night: every git command has a wall-clock limit (network commands `GIT_NETWORK_TIMEOUT_SECONDS`, default 120 s, local ones 60 s) and is SIGKILLed at it; git never prompts for credentials (`GIT_TERMINAL_PROMPT=0`) and network commands abort a stalled transfer after 30 s below 1 kB/s. A fetch, ls-remote, push or clone that times out or fails transiently is tried up to 3 times with backoff (a push sends a fixed sha to a fixed ref, so a retry is a no-op if the first one landed). GitHub and SonarQube requests time out after 60 s; reads are retried up to 3 times on network errors, 5xx and rate limits (honouring `retry-after`). Writes are never retried blindly: a create that timed out triggers one more remote check, and if nothing landed the step fails, is logged with the reason, and the next cycle resumes it from the ledger. Tirion is killed by its sandbox a minute after its own `--timeout`, and the wrapper gives up 30 s after that if the kill did not end it.
+
 ## The ledger
 
 `state/ledger.db` is SQLite through Node's built-in `node:sqlite` (WAL, one transaction per write), with three tables:

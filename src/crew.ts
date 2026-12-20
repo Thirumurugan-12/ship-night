@@ -46,9 +46,9 @@ export interface RetryPolicy {
 export interface CrewConfig {
   /** `owner/name` of the target. */
   repo: string;
-  /** The local clone of the target, usually `work/target`. */
+  /** The local clone of the target, usually `~/.ship-night/work/<owner>_<name>/target` (see WORK_DIR). */
   repoDir: string;
-  /** Usually `work/worktrees`. */
+  /** Usually `~/.ship-night/work/<owner>_<name>/worktrees`, outside Ship Night's repository. */
   worktreesDir: string;
   /** Usually `runs`: handoff artifacts and both logs. */
   runsDir: string;

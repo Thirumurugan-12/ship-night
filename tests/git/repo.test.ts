@@ -1,7 +1,8 @@
-import { existsSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createGit, type GitRunner } from '../../src/git/repo.js';
+import { createExecGit, createGit, execGit, GitError, isTransientGitError, type GitRunner } from '../../src/git/repo.js';
 import { createUpstream, git as rawGit, type UpstreamRepo } from '../helpers/git-repo.js';
 
 describe('git wrapper', () => {
@@ -84,5 +85,115 @@ describe('git wrapper', () => {
     };
     await expect(createGit({ runner }).headSha('/repo')).resolves.toBe('abc123');
     expect(calls).toEqual([['rev-parse', 'HEAD']]);
+  });
+});
+
+describe('git timeouts and retries', () => {
+  let root: string;
+  const noWait = { sleep: async () => undefined };
+
+  beforeAll(() => {
+    root = mkdtempSync(join(tmpdir(), 'ship-night-hang-'));
+  });
+
+  afterAll(() => rmSync(root, { recursive: true, force: true }));
+
+  /** A fake git that logs its arguments and environment, then hangs like a dead HTTPS connection. */
+  function hangingGit(name: string): { bin: string; log: string } {
+    const bin = join(root, name);
+    const log = join(root, `${name}.log`);
+    writeFileSync(bin, `#!/bin/sh\necho "$GIT_TERMINAL_PROMPT $*" >> '${log}'\nexec /bin/sleep 30\n`);
+    chmodSync(bin, 0o755);
+    return { bin, log };
+  }
+
+  const calls = (log: string): string[] => (existsSync(log) ? readFileSync(log, 'utf8').trim().split('\n') : []);
+
+  it('kills a hanging ls-remote at its timeout and retries it, 3 attempts in all, then says it gave up', { timeout: 20_000 }, async () => {
+    const { bin, log } = hangingGit('git-hang');
+    const retries: string[] = [];
+    const real = createExecGit({ bin, networkTimeoutMs: 1_000 });
+    let attempts = 0;
+    const runner: GitRunner = (args, cwd) => {
+      attempts++;
+      return real(args, cwd);
+    };
+    const git = createGit({ runner, retry: noWait, onRetry: (message) => retries.push(message) });
+    const started = Date.now();
+    const failure = git.remoteBranchSha(root, 'release/v1.6.0');
+    await expect(failure).rejects.toBeInstanceOf(GitError);
+    await expect(failure).rejects.toThrow(/git ls-remote .* timed out after 1 s and was killed \(gave up after 3 attempts\)/);
+    // Killed, not waited for: three 1 s attempts, nowhere near the fake's 30 s sleep.
+    expect(Date.now() - started).toBeLessThan(15_000);
+    expect(attempts).toBe(3);
+    // No credential prompt, and curl aborts a stalled transfer on its own.
+    expect(calls(log)[0]).toBe('0 -c http.lowSpeedLimit=1000 -c http.lowSpeedTime=30 ls-remote --heads origin refs/heads/release/v1.6.0');
+    expect(retries).toEqual([expect.stringMatching(/^git ls-remote failed .*; retry 2 of 3 in 2 s$/), expect.stringMatching(/retry 3 of 3 in 4 s$/)]);
+  });
+
+  it('gives local commands their own (shorter) limit and never retries them', async () => {
+    const { bin, log } = hangingGit('git-local');
+    const git = createGit({ runner: createExecGit({ bin, localTimeoutMs: 1_000 }), retry: noWait });
+    await expect(git.headSha(root)).rejects.toThrow(/git rev-parse HEAD timed out/);
+    expect(calls(log)).toEqual(['0 rev-parse HEAD']);
+  });
+
+  it('retries transient network failures (timeouts, dropped connections) but not authentication or rejected pushes', async () => {
+    const failures: GitError[] = [
+      new GitError('git push timed out', ['push'], '', true),
+      new GitError('git fetch failed', ['fetch'], 'fatal: unable to access: Could not resolve host: github.com', false),
+    ];
+    const seen: string[][] = [];
+    const runner: GitRunner = async (args) => {
+      seen.push([...args]);
+      const next = failures.shift();
+      if (next) {
+        throw next;
+      }
+      return '';
+    };
+    await createGit({ runner, retry: noWait }).push('/repo', 'release/v1.6.0');
+    // The same fixed sha-to-ref push each time: a retry after a push that landed is a no-op.
+    expect(seen).toEqual(Array.from({ length: 3 }, () => ['push', '--quiet', 'origin', 'refs/heads/release/v1.6.0:refs/heads/release/v1.6.0']));
+
+    expect(isTransientGitError(new GitError('x', ['fetch'], 'fatal: Authentication failed', false))).toBe(false);
+    expect(isTransientGitError(new GitError('x', ['push'], ' ! [rejected] release/v1 (non-fast-forward)', false))).toBe(false);
+    expect(isTransientGitError(new GitError('x', ['fetch'], 'error: RPC failed; curl 18 transfer closed', false))).toBe(true);
+    expect(isTransientGitError(new Error('timed out'))).toBe(false);
+
+    let rejectedCalls = 0;
+    const rejecting: GitRunner = async () => {
+      rejectedCalls++;
+      throw new GitError('git push failed', ['push'], ' ! [rejected] (fetch first)', false);
+    };
+    await expect(createGit({ runner: rejecting, retry: noWait }).push('/repo', 'release/v1.6.0')).rejects.toThrow('git push failed');
+    expect(rejectedCalls).toBe(1);
+  });
+
+  it('retries a clone from an empty directory and only moves a complete clone into place', async () => {
+    const upstream = createUpstream();
+    upstream.commit('init', { 'README.md': 'hi\n' });
+    const target = join(upstream.root, 'work', 'target');
+    let attempts = 0;
+    const runner: GitRunner = async (args, cwd) => {
+      if (args[0] === 'clone') {
+        attempts++;
+        const partial = String(args.at(-1));
+        expect(existsSync(partial)).toBe(false);
+        if (attempts === 1) {
+          mkdirSync(join(partial, '.git'), { recursive: true }); // killed halfway through
+          throw new GitError('git clone timed out', args, '', true);
+        }
+      }
+      return execGit(args, cwd);
+    };
+    try {
+      await createGit({ runner, retry: noWait }).ensureClone(upstream.dir, target);
+      expect(attempts).toBe(2);
+      expect(rawGit(target, 'log', '--format=%s')).toBe('init');
+      expect(existsSync(`${target}.partial`)).toBe(false);
+    } finally {
+      rmSync(upstream.root, { recursive: true, force: true });
+    }
   });
 });

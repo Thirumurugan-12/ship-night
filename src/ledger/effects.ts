@@ -1,4 +1,5 @@
 import type { SQLOutputValue } from 'node:sqlite';
+import { mayHaveLanded } from '../net/retry.js';
 import { idemKey, type Ledger } from './store.js';
 
 /** One external write Ship Night has made (or found already made) for a release. */
@@ -91,8 +92,9 @@ export interface EnsuredEffect {
  * 3. Only when neither knows of it: create it, then record its id immediately.
  *
  * A crash between create and record leaves the remote ahead of the table, which step 2
- * repairs on the next run. The remote check must therefore find anything `createRemote`
- * could have made.
+ * repairs on the next run. A create that timed out is never retried blindly: the remote is
+ * checked once more (see `createOrFindLanded`), and if the effect is not there the error fails the
+ * step. The remote check must therefore find anything `createRemote` could have made.
  */
 export async function ensureEffect(input: EnsureEffectInput): Promise<EnsuredEffect> {
   const { ledger, findRemote, createRemote, ...target } = input;
@@ -107,6 +109,30 @@ export async function ensureEffect(input: EnsureEffectInput): Promise<EnsuredEff
     return { externalId: recordEffect(ledger, target, existingId).externalId, source: 'remote' };
   }
 
-  const createdId = await createRemote();
-  return { externalId: recordEffect(ledger, target, createdId).externalId, source: 'created' };
+  const { id, source } = await createOrFindLanded(createRemote, findRemote);
+  return { externalId: recordEffect(ledger, target, id).externalId, source };
+}
+
+/**
+ * Runs `create` once, never twice. If it fails in a way that may hide a write that landed (a
+ * timeout, a dropped connection, a 5xx), `find` looks again and reuses what it finds. Otherwise,
+ * or when the remote still has nothing, the original error is thrown: the step fails and the next
+ * cycle resumes it from the ledger, checking the remote again before any write.
+ */
+export async function createOrFindLanded<T>(
+  create: () => Promise<T>,
+  find: () => Promise<T | null>,
+): Promise<{ id: T; source: 'created' | 'remote' }> {
+  try {
+    return { id: await create(), source: 'created' };
+  } catch (error) {
+    if (!mayHaveLanded(error)) {
+      throw error;
+    }
+    const landed = await find().catch(() => null);
+    if (landed !== null) {
+      return { id: landed, source: 'remote' };
+    }
+    throw error;
+  }
 }

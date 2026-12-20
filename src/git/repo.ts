@@ -1,23 +1,123 @@
 import { execFile } from 'node:child_process';
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, realpathSync, renameSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { describeRetry, retrying, retryPolicy, type RetryPolicy } from '../net/retry.js';
 import { gitBin } from '../system/executables.js';
 
 /** Runs `git <args>` in `cwd` and resolves with stdout; rejects on a non-zero exit. */
 export type GitRunner = (args: readonly string[], cwd: string) => Promise<string>;
 
-/** The real runner: `execFile(<absolute git>, ...)`, never through a shell or a PATH lookup. */
-export const execGit: GitRunner = (args, cwd) =>
-  new Promise((resolvePromise, reject) => {
-    execFile(gitBin(), [...args], { cwd, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
-      if (error) {
-        reject(new Error(`git ${args.join(' ')} failed: ${stderr.trim() || error.message}`));
-        return;
-      }
-      resolvePromise(stdout);
+export const DEFAULT_GIT_NETWORK_TIMEOUT_MS = 120_000;
+export const DEFAULT_GIT_LOCAL_TIMEOUT_MS = 60_000;
+
+/** Subcommands that talk to a remote: they get the long timeout, the stall abort and retries. */
+const NETWORK_COMMANDS = new Set(['clone', 'fetch', 'ls-remote', 'pull', 'push']);
+
+/** Makes curl abort a transfer slower than 1000 B/s for 30 s, e.g. a connection dead after a sleep. */
+const STALL_ABORT = ['-c', 'http.lowSpeedLimit=1000', '-c', 'http.lowSpeedTime=30'];
+
+/** A failed git command; `timedOut` when it was killed at its wall-clock limit. */
+export class GitError extends Error {
+  override readonly name = 'GitError';
+  constructor(
+    message: string,
+    readonly args: readonly string[],
+    readonly stderr: string,
+    readonly timedOut: boolean,
+  ) {
+    super(message);
+  }
+}
+
+/** The subcommand of `args`, skipping leading `-c key=value` pairs. */
+export function gitSubcommand(args: readonly string[]): string | undefined {
+  let index = 0;
+  while (args[index] === '-c') {
+    index += 2;
+  }
+  return args[index];
+}
+
+export const isNetworkCommand = (args: readonly string[]): boolean => NETWORK_COMMANDS.has(gitSubcommand(args) ?? '');
+
+/** Lower-case fragments of git and curl messages for failures that may pass on their own. */
+const TRANSIENT_MESSAGES = [
+  'could not resolve host',
+  'temporary failure in name resolution',
+  'failed to connect',
+  'connection timed out',
+  'operation timed out',
+  'connection reset',
+  'connection refused',
+  'network is unreachable',
+  'no route to host',
+  'the remote end hung up unexpectedly',
+  'early eof',
+  'rpc failed',
+  'transfer closed',
+  'operation too slow',
+  'returned error: 429',
+  'returned error: 500',
+  'returned error: 502',
+  'returned error: 503',
+  'returned error: 504',
+  'ssl_read',
+  'ssl_connect',
+  'gnutls',
+  'http/2 stream',
+];
+
+/** A timeout, or a network failure that may pass; authentication errors and rejected pushes are not. */
+export function isTransientGitError(error: unknown): boolean {
+  if (!(error instanceof GitError)) {
+    return false;
+  }
+  const stderr = error.stderr.toLowerCase();
+  return error.timedOut || TRANSIENT_MESSAGES.some((fragment) => stderr.includes(fragment));
+}
+
+export interface ExecGitOptions {
+  /** Absolute path of git; defaults to `gitBin()`. */
+  bin?: string;
+  networkTimeoutMs?: number;
+  localTimeoutMs?: number;
+  /** The environment git starts from; `GIT_TERMINAL_PROMPT=0` is always added. */
+  env?: NodeJS.ProcessEnv;
+}
+
+/**
+ * The real runner: `execFile(<absolute git>, ...)`, never through a shell or a PATH lookup. Each
+ * command is SIGKILLed at its wall-clock limit (network commands get the longer one), never asks
+ * for credentials on a terminal, and network commands abort a stalled transfer by themselves.
+ */
+export function createExecGit(options: ExecGitOptions = {}): GitRunner {
+  const networkTimeoutMs = options.networkTimeoutMs ?? DEFAULT_GIT_NETWORK_TIMEOUT_MS;
+  const localTimeoutMs = options.localTimeoutMs ?? DEFAULT_GIT_LOCAL_TIMEOUT_MS;
+  return (args, cwd) =>
+    new Promise((resolvePromise, reject) => {
+      const network = isNetworkCommand(args);
+      const timeout = network ? networkTimeoutMs : localTimeoutMs;
+      const env = { ...(options.env ?? process.env), GIT_TERMINAL_PROMPT: '0' };
+      const fullArgs = network ? [...STALL_ABORT, ...args] : [...args];
+      const bin = options.bin ?? gitBin();
+      execFile(bin, fullArgs, { cwd, env, timeout, killSignal: 'SIGKILL', maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+        if (!error) {
+          resolvePromise(stdout);
+          return;
+        }
+        const command = `git ${args.join(' ')}`;
+        const timedOut = error.killed === true;
+        const message = timedOut
+          ? `${command} timed out after ${Math.round(timeout / 1000)} s and was killed`
+          : `${command} failed: ${stderr.trim() || error.message}`;
+        reject(new GitError(message, args, stderr, timedOut));
+      });
     });
-  });
+}
+
+/** The default runner, with the default timeouts. */
+export const execGit: GitRunner = createExecGit();
 
 export interface GitAuthor {
   name: string;
@@ -28,6 +128,10 @@ export interface GitOptions {
   runner?: GitRunner;
   author?: GitAuthor;
   remote?: string;
+  /** Retries of network commands on a timeout or a transient error; default 3 attempts with backoff. */
+  retry?: Partial<RetryPolicy>;
+  /** Told about each retry, e.g. to log it. */
+  onRetry?: (message: string) => void;
 }
 
 /** The git plumbing Ship Night runs around Tirion's edits. Paths are relative to the repo root. */
@@ -71,9 +175,38 @@ function canonical(path: string): string {
 }
 
 export function createGit(options: GitOptions = {}): Git {
-  const run = options.runner ?? execGit;
+  const runOnce = options.runner ?? execGit;
   const author = options.author ?? DEFAULT_AUTHOR;
   const remote = options.remote ?? 'origin';
+  const policy = retryPolicy(options.retry);
+
+  /**
+   * A network command, retried on a timeout or a transient error. Every retry is idempotent: fetch
+   * and ls-remote only read, a push sends a fixed sha to a fixed ref (never forced), and a clone
+   * starts again from an empty directory (`beforeAttempt`).
+   */
+  const runNetwork = async (args: readonly string[], cwd: string, beforeAttempt?: () => void): Promise<string> => {
+    const command = `git ${gitSubcommand(args) ?? ''}`;
+    try {
+      return await retrying(
+        async () => {
+          beforeAttempt?.();
+          return runOnce(args, cwd);
+        },
+        policy,
+        {
+          error: isTransientGitError,
+          onRetry: (attempt, delayMs, reason) => options.onRetry?.(describeRetry(command, attempt, policy.attempts, delayMs, reason)),
+        },
+      );
+    } catch (error) {
+      if (policy.attempts > 1 && isTransientGitError(error) && error instanceof GitError) {
+        throw new GitError(`${error.message} (gave up after ${policy.attempts} attempts)`, error.args, error.stderr, error.timedOut);
+      }
+      throw error;
+    }
+  };
+  const run: GitRunner = (args, cwd) => (isNetworkCommand(args) ? runNetwork(args, cwd) : runOnce(args, cwd));
   const attempt = (args: readonly string[], cwd: string): Promise<string | null> => run(args, cwd).catch(() => null);
 
   const worktreePaths = async (dir: string): Promise<string[]> =>
@@ -83,11 +216,16 @@ export function createGit(options: GitOptions = {}): Git {
 
   const git: Git = {
     async ensureClone(repoUrl, dir) {
-      if (existsSync(join(dir, '.git'))) {
+      const target = resolve(dir);
+      if (existsSync(join(target, '.git'))) {
         return;
       }
-      mkdirSync(dirname(resolve(dir)), { recursive: true });
-      await run(['clone', '--quiet', repoUrl, resolve(dir)], dirname(resolve(dir)));
+      // Clone beside the target and move it in place when complete: a clone killed halfway must
+      // never look like a finished one to the next run.
+      const partial = `${target}.partial`;
+      mkdirSync(dirname(target), { recursive: true });
+      await runNetwork(['clone', '--quiet', repoUrl, partial], dirname(target), () => rmSync(partial, { recursive: true, force: true }));
+      renameSync(partial, target);
     },
 
     async fetch(dir) {

@@ -46,6 +46,22 @@ export interface TirionWorkerOptions {
   env?: NodeJS.ProcessEnv;
   /** More variable names to pass through. */
   passEnv?: readonly string[];
+  /**
+   * How long after the sandbox's own kill (Tirion's `--timeout` plus a minute) the wrapper gives up
+   * waiting, cancels the session and fails the run anyway. Default 30 s.
+   */
+  hardKillGraceMs?: number;
+}
+
+export const DEFAULT_HARD_KILL_GRACE_MS = 30_000;
+
+/** Resolves with `promise`, or with `undefined` once `ms` have passed. */
+function settleWithin<T>(promise: Promise<T>, ms: number): Promise<T | undefined> {
+  let timer: NodeJS.Timeout | undefined;
+  const deadline = new Promise<undefined>((resolve) => {
+    timer = setTimeout(() => resolve(undefined), ms);
+  });
+  return Promise.race([promise, deadline]).finally(() => clearTimeout(timer));
 }
 
 /** `tirion --prompt - -C <cwd> --mode build --format result-json ...`; the prompt goes on stdin. */
@@ -233,7 +249,7 @@ export class TirionWorker implements CodeWorker {
     const dirtyBefore = new Set(await git.diffNameOnly(task.cwd));
     const started = Date.now();
     const run = await this.launch(task);
-    const parsed = run ? parseTirionResult(run.stdout, run.exitCode) : { ok: false, summary: 'Tirion did not start' };
+    const parsed = run ? parseTirionResult(run.stdout, run.exitCode) : { ok: false, summary: 'Tirion did not start or did not finish (killed by the wrapper)' };
     const after = (await git.diffNameOnly(task.cwd)).filter((file) => !dirtyBefore.has(file));
     const allowed = new Set(task.allowedFiles);
     const outside = after.filter((file) => !allowed.has(file));
@@ -276,7 +292,15 @@ export class TirionWorker implements CodeWorker {
       timeoutMs: this.timeoutMs,
       metadata: { allowedFiles: task.allowedFiles },
     });
-    const finished = await this.supervisor.wait(session.id);
-    return finished.result;
+    // The sandbox SIGTERMs then SIGKILLs Tirion's process group at `timeoutMs`. Should that ever
+    // fail to end the wait, the wrapper cancels the session itself shortly after and moves on.
+    const grace = this.options.hardKillGraceMs ?? DEFAULT_HARD_KILL_GRACE_MS;
+    const waiting = this.supervisor.wait(session.id);
+    const finished = await settleWithin(waiting, this.timeoutMs + grace);
+    if (finished) {
+      return finished.result;
+    }
+    await settleWithin(this.supervisor.cancel(session.id, 'hard timeout: Tirion outlived its --timeout').catch(() => undefined), grace);
+    return (await settleWithin(waiting, grace))?.result;
   }
 }

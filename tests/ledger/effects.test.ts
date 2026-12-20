@@ -1,8 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ensureEffect, findEffect, recordEffect, type EffectTarget } from '../../src/ledger/effects.js';
 import { openLedger, type Ledger } from '../../src/ledger/store.js';
+import { TimeoutError } from '../../src/net/retry.js';
 
 const target: EffectTarget = { repo: 'Thirumurugan-12/ufo', version: '1.6.0', type: 'release_pr' };
+
+const timeout = (): TimeoutError => new TimeoutError('POST /pulls timed out after 60 s');
 
 /** A fake remote that can hold one effect, counting how often it is written. */
 function fakeRemote(initial: string | null = null) {
@@ -77,6 +80,43 @@ describe('effects', () => {
       const findRemote = vi.fn(async () => null);
       await expect(ensureEffect({ ledger, ...target, findRemote, createRemote })).rejects.toThrow('GitHub is down');
       expect(findEffect(ledger, target)).toBeUndefined();
+      // A definite failure: no second look, no second write.
+      expect(findRemote).toHaveBeenCalledTimes(1);
+      expect(createRemote).toHaveBeenCalledTimes(1);
+    });
+
+    it('after a create that timed out and did not land, re-checks once and fails without creating again', async () => {
+      const findRemote = vi.fn(async () => null);
+      const createRemote = vi.fn(async (): Promise<string> => {
+        throw timeout();
+      });
+      await expect(ensureEffect({ ledger, ...target, findRemote, createRemote })).rejects.toThrow('timed out');
+      expect(findRemote).toHaveBeenCalledTimes(2);
+      expect(createRemote).toHaveBeenCalledTimes(1);
+      expect(findEffect(ledger, target)).toBeUndefined();
+    });
+
+    it('re-checks the remote after a create that timed out, and reuses what landed instead of creating again', async () => {
+      let stored: string | null = null;
+      const findRemote = vi.fn(async () => stored);
+      const createRemote = vi.fn(async (): Promise<string> => {
+        stored = 'pr-42'; // the write landed on GitHub...
+        throw timeout(); // ...but the answer never came
+      });
+      await expect(ensureEffect({ ledger, ...target, findRemote, createRemote })).resolves.toEqual({ externalId: 'pr-42', source: 'remote' });
+      expect(createRemote).toHaveBeenCalledTimes(1);
+      expect(findRemote).toHaveBeenCalledTimes(2);
+      expect(findEffect(ledger, target)?.externalId).toBe('pr-42');
+    });
+
+    it('keeps the create error when the re-check itself fails', async () => {
+      const findRemote = vi.fn<() => Promise<string | null>>().mockResolvedValueOnce(null).mockRejectedValueOnce(new Error('offline'));
+      const createRemote = vi.fn(async (): Promise<string> => {
+        throw Object.assign(new Error('Server Error'), { status: 502 });
+      });
+      await expect(ensureEffect({ ledger, ...target, findRemote, createRemote })).rejects.toThrow('Server Error');
+      expect(findRemote).toHaveBeenCalledTimes(2);
+      expect(createRemote).toHaveBeenCalledTimes(1);
     });
   });
 });
