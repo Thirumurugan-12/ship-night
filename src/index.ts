@@ -1,8 +1,13 @@
+import { writeSync } from 'node:fs';
 import { join } from 'node:path';
+import { SONAR_NUDGE_EFFECT } from './agents/prover.js';
 import { loadConfig, type Config } from './config.js';
 import { Crew } from './crew.js';
 import { createExecGit, createGit } from './git/repo.js';
+import { EFFECT } from './github/context.js';
 import { createOctokitGitHub } from './github/octokit.js';
+import { setAfterRemoteCreateHook } from './ledger/effects.js';
+import { CRASH_AFTER_ENV, CRASH_MARKER_FILE, createFaultInjector, FAULT_INJECTION_ENV, parseCrashAfter } from './ledger/fault-injection.js';
 import { acquireLock, type LockHandle } from './ledger/lock.js';
 import { openLedger, type Ledger } from './ledger/store.js';
 import { openLogger, type Logger } from './log/logger.js';
@@ -14,6 +19,33 @@ const SIGNAL_EXIT_CODES = { SIGINT: 130, SIGTERM: 143 } as const;
 
 function processRunId(): string {
   return `pid${process.pid}-${new Date().toISOString().replace(/[:.]/g, '-')}`;
+}
+
+/**
+ * Arms `SHIP_NIGHT_CRASH_AFTER` when `SHIP_NIGHT_FAULT_INJECTION=1`, and says so loudly. Off by
+ * default; without the second variable the first is ignored, and the log says that too.
+ */
+function armFaultInjection(env: NodeJS.ProcessEnv, config: Config, logger: Logger): void {
+  const announce = (message: string): void => {
+    // Both writes are synchronous (the logger fsyncs), so the line survives the SIGKILL after it.
+    logger.log({ agent: 'system', status: 'fault', message });
+    writeSync(process.stderr.fd, `ship-night: ${message}\n`);
+  };
+  const injector = createFaultInjector({
+    env,
+    stateDir: config.stateDir,
+    knownTypes: [...Object.values(EFFECT), SONAR_NUDGE_EFFECT],
+    announce,
+  });
+  if (injector) {
+    setAfterRemoteCreateHook(injector.afterRemoteCreate);
+    announce(
+      `FAULT INJECTION ACTIVE (${FAULT_INJECTION_ENV}=1): SIGKILL after the remote ${injector.crashAfter.join(', ')}, ` +
+        `before the ledger write, once per release (see state/${CRASH_MARKER_FILE}). For crash tests only.`,
+    );
+  } else if (parseCrashAfter(env[CRASH_AFTER_ENV]).length > 0) {
+    logger.log({ agent: 'system', message: `${CRASH_AFTER_ENV} is set but ignored: fault injection also needs ${FAULT_INJECTION_ENV}=1` });
+  }
 }
 
 const messageOf = (error: unknown): string => (error instanceof Error ? (error.stack ?? error.message) : String(error));
@@ -62,6 +94,12 @@ async function buildCrew(config: Config, ledger: Ledger, logger: Logger): Promis
 async function main(): Promise<number> {
   const config = loadConfig(process.env);
   const logger = openLogger({ dir: config.runsDir, runId: processRunId() });
+  try {
+    armFaultInjection(process.env, config, logger);
+  } catch (error) {
+    logger.close();
+    throw error;
+  }
   const acquired = acquireLock({
     path: join(config.runsDir, '.lock'),
     exitHooks: null,

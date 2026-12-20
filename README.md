@@ -72,6 +72,26 @@ Finished steps are not run again: the Omega workflow resumes from its last check
 
 `scripts/pull-the-plug.sh` ends by asking GitHub (via `gh`) how many release PRs, tags and releases exist for the version, and fails unless it is exactly one of each.
 
+### Pull the plug yourself
+
+A timed kill rarely lands in the most dangerous moment: GitHub has already merged the PR (or created the tag, or the release) and the ledger does not know yet. Fault injection puts the kill exactly there:
+
+```bash
+npm run feeder                               # give the crew something to release
+scripts/pull-the-plug.sh --after merge       # or: release_pr, tag, draft_release, branch_push
+```
+
+The script runs `npm start` with `SHIP_NIGHT_FAULT_INJECTION=1 SHIP_NIGHT_CRASH_AFTER=merge`. Right after the merge succeeds, the crew logs `fault injection: SIGKILL after remote merge, before the ledger write` and sends itself `SIGKILL`: no cleanup, the lock is left behind. The script then starts the crew again without injection (it takes over the stale lock, finds the merged PR on GitHub and records it instead of merging again), checks GitHub for exactly one release PR, tag and release, and prints `PASS` or `FAIL`.
+
+By hand:
+
+```bash
+SHIP_NIGHT_FAULT_INJECTION=1 SHIP_NIGHT_CRASH_AFTER=tag MAX_CYCLES=1 npm start   # dies after the tag
+MAX_CYCLES=1 npm start                                                             # resumes
+```
+
+`SHIP_NIGHT_CRASH_AFTER` takes a comma-separated list of effect types and is ignored unless `SHIP_NIGHT_FAULT_INJECTION=1` is also set; when active, the crew says so at startup. Each crash fires once per release: `state/crash-fired.json` records it before the kill, so a restart with the same variables resumes instead of dying again. Delete that file to re-arm.
+
 ## How to run
 
 ```bash

@@ -66,6 +66,24 @@ function writeEffect(ledger: Ledger, target: EffectTarget, externalId: string, o
   return stored;
 }
 
+/** Runs after a remote create succeeded and before the ledger records it (fault injection). */
+export type AfterRemoteCreate = (target: EffectTarget, externalId: string) => void;
+
+let afterRemoteCreateHook: AfterRemoteCreate | null = null;
+
+/**
+ * Installs the hook every remote create passes through between the write and its record, or
+ * removes it with null. Only fault injection (`SHIP_NIGHT_FAULT_INJECTION=1`) installs one.
+ */
+export function setAfterRemoteCreateHook(hook: AfterRemoteCreate | null): void {
+  afterRemoteCreateHook = hook;
+}
+
+/** Call right after a remote create succeeded and before `recordEffect`/`replaceEffect`. */
+export function afterRemoteCreate(target: EffectTarget, externalId: string): void {
+  afterRemoteCreateHook?.(target, externalId);
+}
+
 export type EffectSource = 'ledger' | 'remote' | 'created';
 
 export interface EnsureEffectInput extends EffectTarget {
@@ -110,6 +128,7 @@ export async function ensureEffect(input: EnsureEffectInput): Promise<EnsuredEff
   }
 
   const { id, source } = await createOrFindLanded(createRemote, findRemote);
+  afterRemoteCreate(target, id);
   return { externalId: recordEffect(ledger, target, id).externalId, source };
 }
 

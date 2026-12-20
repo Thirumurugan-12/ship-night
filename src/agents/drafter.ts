@@ -4,7 +4,7 @@ import { RefusedError } from '../errors.js';
 import { EFFECT, ensureScopedEffect } from '../github/context.js';
 import type { Git } from '../git/repo.js';
 import { isRecord } from '../json.js';
-import { findEffect, replaceEffect } from '../ledger/effects.js';
+import { afterRemoteCreate, findEffect, replaceEffect } from '../ledger/effects.js';
 import type { Ledger } from '../ledger/store.js';
 import { writeArtifact, type RunContext } from './artifacts.js';
 import { describeOutside, runScoped, type CodeWorker } from './code-worker.js';
@@ -209,6 +209,7 @@ async function forcePushOnce(deps: DrafterDeps, version: string, checkout: Branc
   }
   if ((await deps.git.remoteBranchSha(checkout.worktree, checkout.branch)) !== commitSha) {
     await deps.git.push(checkout.worktree, checkout.branch, { force: true });
+    afterRemoteCreate(target, commitSha);
   }
   replaceEffect(deps.ledger, target, commitSha);
 }

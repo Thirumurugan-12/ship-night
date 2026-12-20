@@ -1,4 +1,4 @@
-import { createOrFindLanded, findEffect, replaceEffect } from '../ledger/effects.js';
+import { afterRemoteCreate, createOrFindLanded, findEffect, replaceEffect } from '../ledger/effects.js';
 import { isClosedUnmerged } from './client.js';
 import { EFFECT, ensureScopedEffect, type EffectContext, type Ensured } from './context.js';
 
@@ -35,7 +35,11 @@ async function reuseRecordedPr(ctx: EffectContext, input: ReleasePrInput, record
     found === null
       ? await createOrFindLanded(() => createReleasePr(ctx, input), () => findUsablePr(ctx, input.head))
       : { id: found, source: 'remote' as const };
-  replaceEffect(ctx.ledger, { repo: ctx.repo, version: ctx.version, type: EFFECT.releasePr }, String(number));
+  const target = { repo: ctx.repo, version: ctx.version, type: EFFECT.releasePr };
+  if (found === null) {
+    afterRemoteCreate(target, String(number));
+  }
+  replaceEffect(ctx.ledger, target, String(number));
   return { value: number, source };
 }
 
