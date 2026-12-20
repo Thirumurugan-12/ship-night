@@ -12,3 +12,5 @@ state/*.db
 state/*.db-*
 runs/.lock
 .omega/
+work/
+state/
