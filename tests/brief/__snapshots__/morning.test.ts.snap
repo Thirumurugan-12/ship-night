@@ -1,0 +1,38 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`morning brief > renders every section from the data 1`] = `
+"# Morning brief
+
+_acme/widgets, written 2026-12-20 06:00:00 UTC by Ship Night._
+
+## Shipping
+
+- **v2.0.0** from v1.4.0, 3 PR(s): [PR #101](https://github.com/acme/widgets/pull/101) · [draft release](https://github.com/acme/widgets/releases/tag/v2.0.0)
+  - ⚠️ fix: tidy query helpers ([#12](https://github.com/acme/widgets/pull/12))
+  - feat: add withTrailingSlash ([#13](https://github.com/acme/widgets/pull/13))
+
+## Risky
+
+- **v2.0.0** #12 \`fix: tidy query helpers\`: labelled fix, but the code removes \`tidyQuery\`: breaking. Released as breaking, whatever the label says.
+- **v2.0.0**: 1 PR(s) changed no public API, so their level rests on their titles alone (#14).
+- **v2.0.0** needed 1 Tirion repair round(s) before SonarQube was happy. The fixes are in the release PR; worth a glance.
+
+## Refused
+
+- **v2.0.1**: quality gate ERROR (new_coverage) with no new issue to repair. [PR #102](https://github.com/acme/widgets/pull/102) stays open, labelled \`ship-night:refused\`.
+
+## Numbers
+
+| Release | Gate | Issues before → after | Tests | Repair rounds | Time |
+|---|---|---|---|---|---|
+| v2.0.0 | OK | 2 → 0 | pass | 1 | 1 h 17 min |
+| v2.0.1 | ERROR | 2 → 1 | pass | 0 | 40 min |
+
+Restarts survived: 2.
+
+## Needs you
+
+- Publish the draft release [v2.0.0](https://github.com/acme/widgets/releases/tag/v2.0.0). I tagged it; I did not announce it.
+- Decide what to do with [PR #102](https://github.com/acme/widgets/pull/102) (v2.0.1), which I refused.
+"
+`;

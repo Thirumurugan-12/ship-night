@@ -205,6 +205,14 @@ export class Ledger {
     return row ? toRelease(row) : undefined;
   }
 
+  /** Every release of `repo`, oldest first. */
+  listReleases(repo: string): Release[] {
+    return this.db
+      .prepare('select * from releases where repo = ? order by created_at, rowid')
+      .all(repo)
+      .map(toRelease);
+  }
+
   setReleaseStatus(releaseId: string, status: ReleaseStatus): void {
     this.transaction(() => {
       this.db
