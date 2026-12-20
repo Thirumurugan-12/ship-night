@@ -125,7 +125,7 @@ export function createGit(options: GitOptions = {}): Git {
     async diffNameOnly(cwd) {
       const tracked = lines(await run(['diff', '--name-only', 'HEAD'], cwd));
       const untracked = lines(await run(['ls-files', '--others', '--exclude-standard'], cwd));
-      return [...new Set([...tracked, ...untracked])].sort();
+      return [...new Set([...tracked, ...untracked])].sort((a, b) => a.localeCompare(b));
     },
 
     async commitAll(cwd, message, paths) {

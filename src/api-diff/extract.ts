@@ -168,7 +168,7 @@ function describeMembers(checker: ts.TypeChecker, members: readonly ts.Symbol[])
   return members
     .filter(isPublicMember)
     .map((member) => formatMember(checker, member))
-    .sort()
+    .sort((a, b) => a.localeCompare(b))
     .join('; ');
 }
 
@@ -196,6 +196,6 @@ function describeEnum(checker: ts.TypeChecker, symbol: ts.Symbol): string {
       const value = declaration && ts.isEnumMember(declaration) ? checker.getConstantValue(declaration) : undefined;
       return `${member.getName()} = ${JSON.stringify(value ?? null)}`;
     })
-    .sort();
+    .sort((a, b) => a.localeCompare(b));
   return `enum { ${members.join('; ')} }`;
 }

@@ -88,7 +88,9 @@ export function formatIssue(issue: SonarIssue): string {
 }
 
 export function repairFiles(issues: readonly SonarIssue[]): string[] {
-  return [...new Set(issues.map((issue) => issue.file).filter(Boolean))].sort();
+  return [...new Set(issues.map((issue) => issue.file).filter(Boolean))].sort((a, b) =>
+    a.localeCompare(b),
+  );
 }
 
 /** One scoped repair prompt: the exact issues and the exact files Tirion may touch. */
