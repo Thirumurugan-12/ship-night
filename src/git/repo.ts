@@ -2,14 +2,15 @@ import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
+import { gitBin } from '../system/executables.js';
 
 /** Runs `git <args>` in `cwd` and resolves with stdout; rejects on a non-zero exit. */
 export type GitRunner = (args: readonly string[], cwd: string) => Promise<string>;
 
-/** The real runner: `execFile('git', ...)`, never through a shell. */
+/** The real runner: `execFile(<absolute git>, ...)`, never through a shell or a PATH lookup. */
 export const execGit: GitRunner = (args, cwd) =>
   new Promise((resolvePromise, reject) => {
-    execFile('git', [...args], { cwd, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
+    execFile(gitBin(), [...args], { cwd, maxBuffer: 64 * 1024 * 1024 }, (error, stdout, stderr) => {
       if (error) {
         reject(new Error(`git ${args.join(' ')} failed: ${stderr.trim() || error.message}`));
         return;

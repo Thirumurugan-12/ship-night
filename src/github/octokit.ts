@@ -15,13 +15,14 @@ import {
   type RepoRef,
   type Tag,
 } from './client.js';
+import { ghBin } from '../system/executables.js';
 
 const execFileAsync = promisify(execFile);
 
 /** `GITHUB_TOKEN`, or else whatever `gh auth token` prints. */
 export async function resolveGitHubToken(
   env: NodeJS.ProcessEnv = process.env,
-  readGhToken: () => Promise<string> = async () => (await execFileAsync('gh', ['auth', 'token'])).stdout,
+  readGhToken: () => Promise<string> = async () => (await execFileAsync(ghBin(), ['auth', 'token'])).stdout,
 ): Promise<string> {
   const fromEnv = env.GITHUB_TOKEN?.trim();
   if (fromEnv) {

@@ -7,7 +7,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ -f .env ]; then
+if [[ -f .env ]]; then
   set -a
   # shellcheck disable=SC1091
   . ./.env
@@ -53,7 +53,7 @@ const row = db.prepare('select version, status from releases where repo = ? orde
 console.log(row ? row.version + ' ' + row.status : '');
 " "$TARGET_REPO" 2>/dev/null) || true
 
-if [ -z "${version:-}" ]; then
+if [[ -z "${version:-}" ]]; then
   echo "pull-the-plug: no release in the ledger (nothing was merged since the last tag?). Run npm run feeder first."
   exit 1
 fi
@@ -68,8 +68,8 @@ echo "--- $TARGET_REPO $tag ($status) ---"
 printf '%-16s %s\n' "release PRs" "$prs" "tags" "$tags" "releases" "$releases"
 
 expected=1
-[ "$status" = "shipped" ] || expected=0
-if [ "$prs" = 1 ] && [ "$tags" = "$expected" ] && [ "$releases" = "$expected" ]; then
+[[ "$status" == "shipped" ]] || expected=0
+if [[ "$prs" == 1 && "$tags" == "$expected" && "$releases" == "$expected" ]]; then
   echo "pull-the-plug: OK, one of each. kill -9 did not duplicate anything."
 else
   echo "pull-the-plug: UNEXPECTED counts (status $status): see $log"

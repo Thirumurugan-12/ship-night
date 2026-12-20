@@ -2,6 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
+import { gitBin } from '../../src/system/executables.js';
 
 const IDENTITY = {
   GIT_AUTHOR_NAME: 'Test',
@@ -11,7 +12,7 @@ const IDENTITY = {
 };
 
 export function git(cwd: string, ...args: string[]): string {
-  return execFileSync('git', args, { cwd, env: { ...process.env, ...IDENTITY }, encoding: 'utf8' }).trim();
+  return execFileSync(gitBin(), args, { cwd, env: { ...process.env, ...IDENTITY }, encoding: 'utf8' }).trim();
 }
 
 export interface UpstreamRepo {

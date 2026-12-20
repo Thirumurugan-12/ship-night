@@ -32,7 +32,7 @@ export class FakeGit implements Git {
   }
 
   async diffNameOnly(): Promise<string[]> {
-    return [...this.dirty].sort();
+    return [...this.dirty].sort((a, b) => a.localeCompare(b));
   }
 
   async commitAll(_cwd: string, message: string, paths?: readonly string[]): Promise<string | null> {

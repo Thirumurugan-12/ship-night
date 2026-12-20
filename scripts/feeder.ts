@@ -7,12 +7,14 @@
  *   npm run feeder -- --count 3        ... or the next 3
  *   npm run feeder -- --plant          open and merge "fix: tidy query helpers" (renames an export)
  *
- * Runs with Node's type stripping, so it imports only packages, not ../src.
+ * Runs with Node's type stripping, so it imports only packages and the dependency-free
+ * ../src/system/executables.ts (by its .ts name), nothing else from ../src.
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { Octokit } from '@octokit/rest';
+import { ghBin, gitBin } from '../src/system/executables.ts';
 
 const STATE_PATH = resolve('state/feeder.json');
 const CLONE_DIR = resolve('work/feeder');
@@ -88,7 +90,7 @@ function parseArgs(argv: readonly string[]): Args {
 
 function git(args: readonly string[], cwd = CLONE_DIR): string {
   try {
-    return execFileSync('git', [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
+    return execFileSync(gitBin(), [...args], { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
   } catch (error) {
     const stderr = (error as { stderr?: string }).stderr?.trim();
     throw new Error(`git ${args.join(' ')} failed${stderr ? `: ${stderr}` : ''}`, { cause: error });
@@ -101,7 +103,7 @@ function token(): string {
     return fromEnv;
   }
   try {
-    return execFileSync('gh', ['auth', 'token'], { encoding: 'utf8' }).trim();
+    return execFileSync(ghBin(), ['auth', 'token'], { encoding: 'utf8' }).trim();
   } catch {
     throw new Error('No GitHub token: set GITHUB_TOKEN or log in with `gh auth login`');
   }

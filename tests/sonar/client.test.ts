@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { SonarClient, SonarError, type FetchLike } from '../../src/sonar/client.js';
+import { SonarClient, SonarError, trimTrailingSlashes, type FetchLike } from '../../src/sonar/client.js';
 
 /** A fetch that answers each URL path with the next queued body, recording the URLs asked for. */
 function fakeFetch(...bodies: unknown[]) {
@@ -26,6 +26,28 @@ describe('SonarClient', () => {
     expect(urls[0]?.pathname).toBe('/api/qualitygates/project_status');
     expect(Object.fromEntries(urls[0]?.searchParams ?? [])).toEqual({ projectKey: KEY, pullRequest: '7' });
     expect(headers[0]?.authorization).toBe('Bearer s3cret');
+  });
+
+  it('drops trailing slashes from the base URL', async () => {
+    const urls: string[] = [];
+    const fetch: FetchLike = async (url) => {
+      urls.push(url);
+      return { ok: true, status: 200, json: async () => ({ projectStatus: { status: 'OK' } }) };
+    };
+    await new SonarClient({ fetch, baseUrl: 'https://sonar.example.com///' }).projectStatus(KEY);
+    expect(urls[0]?.startsWith('https://sonar.example.com/api/qualitygates/project_status')).toBe(true);
+  });
+
+  it('trims trailing slashes in linear time, even on long runs of slashes', () => {
+    expect(trimTrailingSlashes('https://sonarcloud.io')).toBe('https://sonarcloud.io');
+    expect(trimTrailingSlashes('https://sonarcloud.io/')).toBe('https://sonarcloud.io');
+    expect(trimTrailingSlashes('https://a/b//')).toBe('https://a/b');
+    expect(trimTrailingSlashes('///')).toBe('');
+    expect(trimTrailingSlashes('')).toBe('');
+    const hostile = `${'/'.repeat(200_000)}x${'/'.repeat(200_000)}`;
+    const started = performance.now();
+    expect(trimTrailingSlashes(hostile)).toBe(`${'/'.repeat(200_000)}x`);
+    expect(performance.now() - started).toBeLessThan(1_000);
   });
 
   it('maps unknown gate statuses to NONE and sends no token when there is none', async () => {

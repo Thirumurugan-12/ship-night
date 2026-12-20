@@ -135,6 +135,15 @@ export function analysisCovers(pull: JsonRecord, headSha: string, headCommittedA
   return headCommittedAt && Date.parse(analysisDate) >= headCommittedAt.getTime() ? analysisDate : null;
 }
 
+/** `url` without its trailing slashes; a plain scan, so it stays linear on any input. */
+export function trimTrailingSlashes(url: string): string {
+  let end = url.length;
+  while (end > 0 && url.charCodeAt(end - 1) === 47 /* '/' */) {
+    end--;
+  }
+  return url.slice(0, end);
+}
+
 /** SonarQube Cloud's public Web API (`https://sonarcloud.io/api/...`). */
 export class SonarClient implements SonarPort {
   private readonly baseUrl: string;
@@ -144,7 +153,7 @@ export class SonarClient implements SonarPort {
   private readonly now: () => number;
 
   constructor(options: SonarClientOptions = {}) {
-    this.baseUrl = (options.baseUrl ?? 'https://sonarcloud.io').replace(/\/+$/, '');
+    this.baseUrl = trimTrailingSlashes(options.baseUrl ?? 'https://sonarcloud.io');
     this.token = options.token;
     this.fetch = options.fetch ?? ((url, init) => fetch(url, init));
     this.sleep = options.sleep ?? ((ms) => new Promise((done) => setTimeout(done, ms)));
