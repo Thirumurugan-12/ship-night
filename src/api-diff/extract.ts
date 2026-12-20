@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
+import { hasFlag } from './flags.js';
 
 export type ApiKind = 'function' | 'class' | 'interface' | 'type' | 'enum' | 'variable' | 'namespace';
 
@@ -86,12 +87,12 @@ export function extractApi(dir: string, entry: string = DEFAULT_ENTRY): ApiEntry
 }
 
 function resolveAlias(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol {
-  return symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
+  return hasFlag(symbol.flags, ts.SymbolFlags.Alias) ? checker.getAliasedSymbol(symbol) : symbol;
 }
 
 function describeExport(checker: ts.TypeChecker, exported: ts.Symbol): ApiEntry {
   const symbol = resolveAlias(checker, exported);
-  const kinds = KIND_FLAGS.filter(([flag]) => symbol.flags & flag).map(([, kind]) => kind);
+  const kinds = KIND_FLAGS.filter(([flag]) => hasFlag(symbol.flags, flag)).map(([, kind]) => kind);
   const callSignatures = kinds.includes('function') ? functionSignatures(checker, symbol) : [];
   const parts = kinds.map((kind) => describeKind(checker, symbol, kind));
   return {
@@ -174,15 +175,15 @@ function memberName(member: ts.Symbol): string {
 }
 
 function formatMember(checker: ts.TypeChecker, member: ts.Symbol): string {
-  const optional = member.flags & ts.SymbolFlags.Optional ? '?' : '';
+  const optional = hasFlag(member.flags, ts.SymbolFlags.Optional) ? '?' : '';
   return `${memberName(member)}${optional}: ${typeText(checker, checker.getTypeOfSymbol(member))}`;
 }
 
 function isPublicMember(member: ts.Symbol): boolean {
   const modifiers = member.valueDeclaration ? ts.getCombinedModifierFlags(member.valueDeclaration) : 0;
-  const hidden = ts.ModifierFlags.Private | ts.ModifierFlags.Protected;
+  const hidden = hasFlag(modifiers, ts.ModifierFlags.Private) || hasFlag(modifiers, ts.ModifierFlags.Protected);
   const name = memberName(member);
-  return !(modifiers & hidden) && !name.startsWith('#') && name !== 'prototype';
+  return !hidden && !name.startsWith('#') && name !== 'prototype';
 }
 
 function describeMembers(checker: ts.TypeChecker, members: readonly ts.Symbol[]): string {

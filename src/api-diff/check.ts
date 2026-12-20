@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import ts from 'typescript';
 import type { ApiChange } from './compare.js';
+import { hasFlag } from './flags.js';
 
 /**
  * The second, precise pass over the `changed` entries of a text diff: asks the TypeScript checker
@@ -87,7 +88,7 @@ function statement(probe: Probe, index: number): string {
 
 function probeSource(beforeEntry: string, afterEntry: string, probes: readonly Probe[]): string {
   const imports = [`import * as B from ${JSON.stringify(beforeEntry)};`, `import * as A from ${JSON.stringify(afterEntry)};`];
-  return [...imports, ...probes.map(statement), ''].join('\n');
+  return [...imports, ...probes.map((probe, index) => statement(probe, index)), ''].join('\n');
 }
 
 function exportsOf(program: ts.Program, entry: string): Map<string, ts.Symbol> {
@@ -98,7 +99,7 @@ function exportsOf(program: ts.Program, entry: string): Map<string, ts.Symbol> {
   return new Map(
     symbols.map((symbol) => [
       symbol.getName(),
-      symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol,
+      hasFlag(symbol.flags, ts.SymbolFlags.Alias) ? checker.getAliasedSymbol(symbol) : symbol,
     ]),
   );
 }
