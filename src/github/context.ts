@@ -25,6 +25,8 @@ export interface EffectScope {
 /** What an idempotent GitHub operation needs. */
 export interface EffectContext extends EffectScope {
   github: GitHubPort;
+  /** Where to report a surprise worth a human's attention (e.g. a release PR closed by hand). */
+  warn?: (message: string) => void;
 }
 
 export interface Ensured<T> {

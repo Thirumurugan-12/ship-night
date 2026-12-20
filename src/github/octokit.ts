@@ -162,10 +162,11 @@ export class OctokitGitHub implements GitHubPort {
       ...this.ref,
       state: 'all',
       head: `${this.ref.owner}:${head}`,
-      per_page: 10,
+      per_page: 100,
     });
-    const [first] = data;
-    return first ? toPullRequest(first) : null;
+    // Newest first; a PR closed without merging does not count (see GitHubPort.findPrByHead).
+    const usable = data.find((pull) => pull.state === 'open' || pull.merged_at !== null);
+    return usable ? toPullRequest(usable) : null;
   }
 
   async createPr(input: NewPr): Promise<PullRequest> {

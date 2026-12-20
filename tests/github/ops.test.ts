@@ -41,10 +41,55 @@ describe('idempotent GitHub effects', () => {
       expect(github.writes.createPr).toBe(1);
     });
 
-    it('reuses a closed PR with the same head instead of opening a second', async () => {
-      Object.assign(github.seedPr(prInput.head), { state: 'closed' });
-      await expect(ensureReleasePr(ctx, prInput)).resolves.toMatchObject({ source: 'remote' });
+    it('reuses a merged PR with the same head instead of opening a second', async () => {
+      const merged = Object.assign(github.seedPr(prInput.head), { state: 'closed', merged: true });
+      await expect(ensureReleasePr(ctx, prInput)).resolves.toEqual({ value: merged.number, source: 'remote' });
       expect(github.writes.createPr).toBe(0);
+    });
+
+    it('opens a fresh PR when the only PR with the same head was closed without merging', async () => {
+      const closed = Object.assign(github.seedPr(prInput.head), { state: 'closed' });
+      const result = await ensureReleasePr(ctx, prInput);
+      expect(result.source).toBe('created');
+      expect(result.value).not.toBe(closed.number);
+      expect(github.writes.createPr).toBe(1);
+      expect(findEffect(ledger, { repo: 'acme/widgets', version: '2.0.0', type: 'release_pr' })?.externalId).toBe(String(result.value));
+    });
+
+    describe('when the ledger records a PR the operator closed without merging', () => {
+      let warnings: string[];
+      let closedNumber: number;
+
+      beforeEach(async () => {
+        warnings = [];
+        ctx = { ...ctx, warn: (message) => warnings.push(message) };
+        closedNumber = (await ensureReleasePr(ctx, prInput)).value;
+        Object.assign(await github.getPr(closedNumber), { state: 'closed' });
+      });
+
+      it('warns, opens a fresh PR and points the ledger row at it', async () => {
+        const fresh = await ensureReleasePr(ctx, prInput);
+        expect(fresh.source).toBe('created');
+        expect(fresh.value).not.toBe(closedNumber);
+        expect(warnings).toEqual([expect.stringContaining(`#${closedNumber} was closed without merging`)]);
+        expect(findEffect(ledger, { repo: 'acme/widgets', version: '2.0.0', type: 'release_pr' })?.externalId).toBe(String(fresh.value));
+        await expect(ensureReleasePr(ctx, prInput)).resolves.toEqual({ value: fresh.value, source: 'ledger' });
+        expect(github.writes.createPr).toBe(2);
+      });
+
+      it('after a crash between the fresh createPr and the ledger update, reuses the fresh PR', async () => {
+        github.crashAfterWrite('createPr');
+        await expect(ensureReleasePr(ctx, prInput)).rejects.toThrow(SimulatedCrash);
+        const fresh = await ensureReleasePr(ctx, prInput);
+        expect(fresh).toEqual({ value: github.prs.at(-1)?.number, source: 'remote' });
+        expect(github.writes.createPr).toBe(2);
+      });
+
+      it('keeps a recorded PR that is open or merged', async () => {
+        Object.assign(await github.getPr(closedNumber), { merged: true });
+        await expect(ensureReleasePr(ctx, prInput)).resolves.toEqual({ value: closedNumber, source: 'ledger' });
+        expect(warnings).toEqual([]);
+      });
     });
   });
 

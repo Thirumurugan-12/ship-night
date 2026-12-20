@@ -58,6 +58,11 @@ export interface NewRelease {
   targetSha: string;
 }
 
+/** Closed without being merged: a PR someone threw away. */
+export function isClosedUnmerged(pull: PullRequest): boolean {
+  return pull.state === 'closed' && !pull.merged;
+}
+
 /** PRs merged after a tag's commit (`sha`) or after an ISO date. */
 export type MergedSince = { sha: string } | { date: string };
 
@@ -68,7 +73,10 @@ export interface GitHubPort {
   /** PRs merged into the base branch after `since`, oldest first. */
   listMergedPrsSince(since: MergedSince): Promise<MergedPr[]>;
   getBranch(name: string): Promise<Branch | null>;
-  /** Any PR (open, closed or merged) whose head branch is `head`. */
+  /**
+   * The open or merged PR whose head branch is `head`, newest first. A PR closed without merging
+   * is ignored: a human threw it away, so it must not stand in for the release PR.
+   */
   findPrByHead(head: string): Promise<PullRequest | null>;
   createPr(input: NewPr): Promise<PullRequest>;
   /** Marks a draft PR ready and merges it, only if its head is still `sha`; returns the merge commit sha. */

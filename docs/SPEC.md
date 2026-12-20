@@ -74,7 +74,7 @@ create table if not exists effects (
 |---|---|---|
 | push release branch | branch exists on remote? same tip as ledger? | reuse; never force-push over a completed bump |
 | version bump + changelog | worktree `package.json` version already equals target and CHANGELOG has the section? | skip Tirion, keep the commit |
-| open release PR | any PR with head `release/vX.Y.Z`, any state | reuse its number; never open a second |
+| open release PR | an open or merged PR with head `release/vX.Y.Z` (one closed without merging was thrown away by a human and does not count) | reuse its number; never open a second. If the ledger's PR has since been closed unmerged, warn, open a fresh PR and point the ledger row at it |
 | merge PR | PR already merged? | skip |
 | create tag | tag exists? points at the merge commit? | skip if same; if different, refuse and report |
 | create draft release | release for tag exists (including drafts)? | reuse |

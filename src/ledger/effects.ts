@@ -37,12 +37,24 @@ export function findEffect(ledger: Ledger, target: EffectTarget): EffectRecord |
  * the same effect again keeps the original row and returns it.
  */
 export function recordEffect(ledger: Ledger, target: EffectTarget, externalId: string): EffectRecord {
+  return writeEffect(ledger, target, externalId, 'do nothing');
+}
+
+/**
+ * Points a recorded effect at a different external id, e.g. a fresh release PR after a human
+ * closed the recorded one without merging it. Records the effect if it was not recorded yet.
+ */
+export function replaceEffect(ledger: Ledger, target: EffectTarget, externalId: string): EffectRecord {
+  return writeEffect(ledger, target, externalId, 'do update set external_id = excluded.external_id, created_at = excluded.created_at');
+}
+
+function writeEffect(ledger: Ledger, target: EffectTarget, externalId: string, onConflict: string): EffectRecord {
   ledger.transaction(() => {
     ledger.db
       .prepare(
         `insert into effects (effect_key, effect_type, external_id, created_at)
          values (?, ?, ?, ?)
-         on conflict (effect_key) do nothing`,
+         on conflict (effect_key) ${onConflict}`,
       )
       .run(idemKey(target.repo, target.version, target.type), target.type, externalId, ledger.timestamp());
   });

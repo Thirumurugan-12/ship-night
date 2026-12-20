@@ -105,6 +105,16 @@ describe('OctokitGitHub (offline, through an injected fetch)', () => {
     expect(requests[1]?.body).toEqual({ head: 'release/v2.0.0', base: 'main', title: 't', body: 'b', draft: true });
   });
 
+  it('finds the open or merged PR for a head and skips ones closed without merging', async () => {
+    const listed = (pulls: unknown[]) => client({ [`GET ${REPO}/pulls`]: () => ({ json: pulls }) }).github;
+    const closed = pull(7, { state: 'closed' });
+    await expect(listed([closed]).findPrByHead('release/v2.0.0')).resolves.toBeNull();
+    await expect(listed([pull(9), closed]).findPrByHead('release/v2.0.0')).resolves.toMatchObject({ number: 9, state: 'open' });
+    await expect(
+      listed([closed, pull(8, { state: 'closed', merged_at: '2026-12-19T00:00:00Z', merge_commit_sha: 'm8' })]).findPrByHead('release/v2.0.0'),
+    ).resolves.toMatchObject({ number: 8, merged: true });
+  });
+
   it('marks a draft ready, then merges at the given sha', async () => {
     const { github, requests } = client({
       [`GET ${REPO}/pulls/7`]: () => ({ json: pull(7, { draft: true }) }),

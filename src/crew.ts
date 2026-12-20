@@ -426,7 +426,14 @@ export class Crew {
   }
 
   private shipperDeps(run: RunContext): ShipperDeps {
-    return { github: this.ports.github, ledger: this.ports.ledger, repo: this.config.repo, run, baseBranch: this.config.baseBranch };
+    return {
+      github: this.ports.github,
+      ledger: this.ports.ledger,
+      repo: this.config.repo,
+      run,
+      baseBranch: this.config.baseBranch,
+      warn: (message) => this.ports.logger.log({ agent: 'shipper', status: 'warning', releaseId: this.currentReleaseId ?? undefined, message }),
+    };
   }
 
   private version(): string {

@@ -76,7 +76,7 @@ export class FakeGitHub implements GitHubPort {
   }
 
   async findPrByHead(head: string): Promise<PullRequest | null> {
-    return this.prs.find((pr) => pr.head === head) ?? null;
+    return this.prs.findLast((pr) => pr.head === head && !(pr.state === 'closed' && !pr.merged)) ?? null;
   }
 
   async createPr(input: NewPr): Promise<PullRequest> {

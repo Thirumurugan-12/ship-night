@@ -17,6 +17,8 @@ export interface ShipperDeps {
   repo: string;
   run: RunContext;
   baseBranch?: string;
+  /** Reports a surprise worth a human's attention, such as a release PR closed by hand. */
+  warn?: (message: string) => void;
 }
 
 export interface OpenedPr {
@@ -59,7 +61,7 @@ function versionOf(plan: Plan): string {
 }
 
 function effectContext(deps: ShipperDeps, version: string): EffectContext {
-  return { ledger: deps.ledger, github: deps.github, repo: deps.repo, version };
+  return { ledger: deps.ledger, github: deps.github, repo: deps.repo, version, ...(deps.warn ? { warn: deps.warn } : {}) };
 }
 
 /** Step 5: opens the release PR as a draft (so SonarQube analyses it) or reuses the one already open. */
