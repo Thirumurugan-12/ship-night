@@ -1,5 +1,8 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { afterAll, describe, expect, it } from 'vitest';
 import { classifyPr, compareApi, labelLevel, type ApiDiff } from '../src/api-diff/compare.js';
 import { extractApi, type ApiEntry } from '../src/api-diff/extract.js';
 
@@ -83,6 +86,58 @@ describe('compareApi classification', () => {
     expect(compareApi([plain], [required]).classification).toBe('breaking');
     expect(compareApi([required], [plain]).classification).toBe('breaking');
     expect(compareApi([plain], [variable]).classification).toBe('breaking');
+  });
+});
+
+describe('unique-symbol keys', () => {
+  const checkouts: string[] = [];
+  afterAll(() => {
+    for (const dir of checkouts) {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  /** A fresh checkout with `src/index.ts`; each extractApi call on it builds a separate program. */
+  function checkout(source: string): string {
+    const dir = mkdtempSync(join(tmpdir(), 'api-diff-symbol-'));
+    checkouts.push(dir);
+    mkdirSync(join(dir, 'src'));
+    writeFileSync(join(dir, 'src', 'index.ts'), source);
+    return dir;
+  }
+
+  /** Unrelated declarations that shift symbol ids in the program that contains them. */
+  const padding = Array.from(
+    { length: 40 },
+    (_, index) => `export declare const pad${index}: unique symbol;\nexport interface Pad${index} { [pad${index}]?: number; n${index}: string }\n`,
+  ).join('');
+  const module = (members: string): string =>
+    `declare const k: unique symbol;\nexport interface P { ${members} }\nexport type Q = { nested: { [k]?: boolean } };\n`;
+  const plainModule = module('[k]?: boolean; a: string');
+  const entry = (entries: readonly ApiEntry[], name: string): ApiEntry | undefined =>
+    entries.find((candidate) => candidate.name === name);
+
+  it('prints the key as a stable computed name', () => {
+    const api = extractApi(checkout(plainModule));
+    expect(entry(api, 'P')?.signature).toContain('[k]?: boolean');
+    expect(entry(api, 'P')?.signature).toBe('{ [k]?: boolean | undefined; a: string }');
+    expect(entry(api, 'Q')?.signature).toBe('{ nested: { [k]?: boolean | undefined; }; }');
+  });
+
+  it('reports no change for an identical module whose symbol ids differ between programs', () => {
+    const beforeApi = extractApi(checkout(padding + plainModule)).filter(
+      (candidate) => !candidate.name.toLowerCase().startsWith('pad'),
+    );
+    const afterApi = extractApi(checkout(plainModule));
+    const diff = compareApi(beforeApi, afterApi);
+    expect(diff).toEqual(emptyDiff);
+    expect(diff.classification).toBe('none');
+  });
+
+  it('still detects a symbol key added to an interface', () => {
+    const diff = compareApi(extractApi(checkout(module('a: string'))), extractApi(checkout(padding + plainModule)));
+    expect(diff.changed.map((change) => change.name)).toEqual(['P']);
+    expect(diff.classification).not.toBe('none');
   });
 });
 

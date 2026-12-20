@@ -44,10 +44,14 @@ const KIND_FLAGS: readonly [ts.SymbolFlags, ApiKind][] = [
   [ts.SymbolFlags.Module, 'namespace'],
 ];
 
-/** Collapses whitespace and drops `import("/abs/path").` so the same type prints the same in any checkout. */
+/**
+ * Collapses whitespace, drops `import("/abs/path").` and rewrites unique-symbol keys such as
+ * `__@name@123` (the id differs per program) to `[name]`, so the same type prints the same in any checkout.
+ */
 function normalize(text: string): string {
   return text
     .replace(/import\("[^"]*"\)\./g, '')
+    .replace(/__@(\w+)@\d+/g, '[$1]')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -153,15 +157,32 @@ export function formatCallSignature(signature: ApiCallSignature): string {
   return `${typeParameters}(${parameters}) => ${signature.returnType}`;
 }
 
+/**
+ * A stable printable name for a member. A unique-symbol key has an internal name `__@k@<id>` whose id
+ * changes with every program, so a computed key prints as its source expression, e.g. `[k]`.
+ */
+function memberName(member: ts.Symbol): string {
+  const declaration = member.valueDeclaration ?? member.declarations?.[0];
+  const name = declaration ? ts.getNameOfDeclaration(declaration) : undefined;
+  if (name && ts.isComputedPropertyName(name)) {
+    return `[${normalize(name.expression.getText())}]`;
+  }
+  if (name && ts.isPrivateIdentifier(name)) {
+    return name.text;
+  }
+  return normalize(ts.symbolName(member));
+}
+
 function formatMember(checker: ts.TypeChecker, member: ts.Symbol): string {
   const optional = member.flags & ts.SymbolFlags.Optional ? '?' : '';
-  return `${member.getName()}${optional}: ${typeText(checker, checker.getTypeOfSymbol(member))}`;
+  return `${memberName(member)}${optional}: ${typeText(checker, checker.getTypeOfSymbol(member))}`;
 }
 
 function isPublicMember(member: ts.Symbol): boolean {
   const modifiers = member.valueDeclaration ? ts.getCombinedModifierFlags(member.valueDeclaration) : 0;
   const hidden = ts.ModifierFlags.Private | ts.ModifierFlags.Protected;
-  return !(modifiers & hidden) && !member.getName().startsWith('#') && member.getName() !== 'prototype';
+  const name = memberName(member);
+  return !(modifiers & hidden) && !name.startsWith('#') && name !== 'prototype';
 }
 
 function describeMembers(checker: ts.TypeChecker, members: readonly ts.Symbol[]): string {
@@ -194,7 +215,7 @@ function describeEnum(checker: ts.TypeChecker, symbol: ts.Symbol): string {
     .map((member) => {
       const declaration = member.valueDeclaration;
       const value = declaration && ts.isEnumMember(declaration) ? checker.getConstantValue(declaration) : undefined;
-      return `${member.getName()} = ${JSON.stringify(value ?? null)}`;
+      return `${memberName(member)} = ${JSON.stringify(value ?? null)}`;
     })
     .sort((a, b) => a.localeCompare(b));
   return `enum { ${members.join('; ')} }`;
