@@ -120,11 +120,17 @@ npm run feeder -- --reset v1.5.4   # one-time: force the FORK's main back to ups
 npm run feeder                     # replay the next 6 upstream (unjs/ufo) commits:
                                    # one PR per commit with the original title and body, merged
 npm run feeder -- --count 3        # ... or the next 3
+npm run feeder -- --releasable 2   # replay until 2 releasable commits (feat, fix, perf, refactor,
+                                   # or any `!` breaking marker) are in, plus the chores before
+                                   # them; capped by --count when both are given
+npm run feeder -- --releasable 1 --every 30
+                                   # overnight loop: repeat that every 30 minutes until upstream
+                                   # is exhausted; Ctrl-C / SIGTERM stops between batches
 npm run feeder -- --plant          # open and merge "fix: tidy query helpers", which renames
                                    # an exported function in src/ (no breaking label)
 ```
 
-It refuses to touch any repository that is not a fork owned by the authenticated user. Progress is kept in `state/feeder.json`, and replayed PRs say in their body which upstream commit they came from. The planted PR is the label-versus-evidence demo: Scout sees the removed export and releases a major version whatever the title says.
+It refuses to touch any repository that is not a fork owned by the authenticated user. Progress is kept in `state/feeder.json`, and replayed PRs say in their body which upstream commit they came from. Upstream's own release commits (`chore(release): ...`) are never replayed, because the crew cuts its own releases and upstream's CHANGELOG and version bump would clash with them. They are recorded in the state as skipped and do not count towards `--count`. Every line the feeder prints is also appended, with an ISO timestamp, to `runs/feeder.log`. In `--every` mode a batch that fails (say, a GitHub hiccup) is logged and retried at the next interval. The planted PR is the label-versus-evidence demo: Scout sees the removed export and releases a major version whatever the title says.
 
 ## Setup
 

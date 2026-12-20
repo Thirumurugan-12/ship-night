@@ -5,20 +5,32 @@
  *   npm run feeder -- --reset v1.5.4   one-time: force the FORK's main back to an upstream tag
  *   npm run feeder                     replay the next 6 upstream commits as merged PRs
  *   npm run feeder -- --count 3        ... or the next 3
+ *   npm run feeder -- --releasable 2   replay until 2 releasable commits (feat, fix, perf, refactor
+ *                                      or `!`) are in, with the chores before them (capped by --count)
+ *   npm run feeder -- --releasable 1 --every 30
+ *                                      overnight: repeat that every 30 minutes until upstream is
+ *                                      exhausted; a failed batch is logged and retried next time;
+ *                                      SIGINT/SIGTERM stop between batches
  *   npm run feeder -- --plant          open and merge "fix: tidy query helpers" (renames an export)
  *
- * Runs with Node's type stripping, so it imports only packages and the dependency-free
- * ../src/system/executables.ts (by its .ts name), nothing else from ../src.
+ * Upstream release commits (`chore(release)...`) are never replayed (the crew cuts its own
+ * releases): they are recorded as skipped and do not count. Every line is printed and appended,
+ * with an ISO timestamp, to runs/feeder.log.
+ *
+ * Runs with Node's type stripping, so it imports only packages, the dependency-free
+ * ../src/system/executables.ts and ./feeder-rules.ts (by their .ts names), nothing else from ../src.
  */
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
+import { setTimeout as delay } from 'node:timers/promises';
 import { Octokit } from '@octokit/rest';
 import { ghBin, gitBin } from '../src/system/executables.ts';
+import { parseFeederArgs, runBatch, type BatchLimits, type BatchResult, type UpstreamCommit } from './feeder-rules.ts';
 
 const STATE_PATH = resolve('state/feeder.json');
 const CLONE_DIR = resolve('work/feeder');
-const DEFAULT_COUNT = 6;
+const LOG_PATH = resolve('runs/feeder.log');
 const PLANT_TITLE = 'fix: tidy query helpers';
 const PLANT_BRANCH = 'feeder/plant-tidy-query';
 const IDENTITY = ['-c', 'user.name=Ship Night feeder', '-c', 'user.email=ship-night-feeder@users.noreply.github.com'];
@@ -49,12 +61,6 @@ interface FeederState {
   planted?: { pr: number; from: string; to: string };
 }
 
-interface Args {
-  reset?: string;
-  plant: boolean;
-  count: number;
-}
-
 interface Target {
   owner: string;
   name: string;
@@ -63,30 +69,19 @@ interface Target {
   upstreamBranch: string;
 }
 
-function parseArgs(argv: readonly string[]): Args {
-  const args: Args = { plant: false, count: Number(process.env.FEEDER_COUNT ?? DEFAULT_COUNT) };
-  for (let index = 0; index < argv.length; index++) {
-    const arg = argv[index];
-    if (arg === '--reset') {
-      args.reset = argv[++index];
-      if (!args.reset) {
-        throw new Error('--reset needs an upstream tag, e.g. --reset v1.5.4');
-      }
-    } else if (arg === '--plant') {
-      args.plant = true;
-    } else if (arg === '--count' || arg === '-n') {
-      args.count = Number(argv[++index]);
-    } else if (arg !== undefined && /^\d+$/.test(arg)) {
-      args.count = Number(arg);
-    } else {
-      throw new Error(`Unknown argument "${arg}"`);
-    }
+/** Prints `message` and appends it, with an ISO timestamp, to runs/feeder.log. */
+function log(message: string, stream: 'out' | 'err' = 'out'): void {
+  const line = `${new Date().toISOString()} ${message}`;
+  if (stream === 'err') {
+    console.error(line);
+  } else {
+    console.log(line);
   }
-  if (!Number.isInteger(args.count) || args.count < 1) {
-    throw new Error('The count must be a positive whole number');
-  }
-  return args;
+  mkdirSync(dirname(LOG_PATH), { recursive: true });
+  appendFileSync(LOG_PATH, `${line}\n`);
 }
+
+const errorText = (error: unknown): string => (error instanceof Error ? error.message : String(error));
 
 function git(args: readonly string[], cwd = CLONE_DIR): string {
   try {
@@ -178,11 +173,11 @@ async function reset(octokit: Octokit, target: Target, tag: string): Promise<voi
   const sha = git(['rev-parse', '--verify', `refs/tags/${tag}^{commit}`]).trim();
   const repo = { owner: target.owner, repo: target.name };
   await octokit.rest.git.updateRef({ ...repo, ref: `heads/${target.defaultBranch}`, sha, force: true });
-  console.log(`fork ${target.owner}/${target.name} ${target.defaultBranch} reset to ${target.upstream}@${tag} (${sha.slice(0, 12)})`);
+  log(`fork ${target.owner}/${target.name} ${target.defaultBranch} reset to ${target.upstream}@${tag} (${sha.slice(0, 12)})`);
   const tags = await octokit.paginate(octokit.rest.repos.listTags, { ...repo, per_page: 100 });
   for (const newer of tags.filter((candidate) => isNewer(candidate.name, tag))) {
     await octokit.rest.git.deleteRef({ ...repo, ref: `tags/${newer.name}` });
-    console.log(`deleted fork tag ${newer.name} (newer than ${tag}; the crew will make its own)`);
+    log(`deleted fork tag ${newer.name} (newer than ${tag}; the crew will make its own)`);
   }
   saveState({
     fork: `${target.owner}/${target.name}`,
@@ -228,11 +223,11 @@ async function openAndMerge(octokit: Octokit, target: Target, branch: string, ti
     git(['push', '--quiet', '--force', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
     const { data: created } = await octokit.rest.pulls.create({ owner: target.owner, repo: target.name, head: branch, base: target.defaultBranch, title, body });
     pr = { number: created.number, title: created.title, merged_at: created.merged_at };
-    console.log(`opened #${pr.number} ${title}`);
+    log(`opened #${pr.number} ${title}`);
   }
   if (!pr.merged_at) {
     await merge(octokit, target, pr.number, title);
-    console.log(`merged #${pr.number}`);
+    log(`merged #${pr.number}`);
   }
   await octokit.rest.git.deleteRef({ owner: target.owner, repo: target.name, ref: `heads/${branch}` }).catch(() => undefined);
   git(['fetch', '--quiet', '--prune', 'origin']);
@@ -251,7 +246,21 @@ function cherryPick(sha: string, branch: string, defaultBranch: string): boolean
   }
 }
 
-async function replay(octokit: Octokit, target: Target, count: number): Promise<void> {
+/** Replays one upstream commit as a merged PR; false when it does not apply cleanly. */
+async function replayCommit(octokit: Octokit, target: Target, state: FeederState, commit: UpstreamCommit): Promise<Replayed> {
+  const { sha, subject: title } = commit;
+  const body = git(['log', '-1', '--format=%b', sha]).trim();
+  const branch = `feeder/${sha.slice(0, 10)}`;
+  const footer = `_Replayed from ${state.upstream}@${sha.slice(0, 12)} by the Ship Night feeder._`;
+  if ((await findPr(octokit, target, branch)) !== null || cherryPick(sha, branch, target.defaultBranch)) {
+    return { sha, title, pr: await openAndMerge(octokit, target, branch, title, body ? `${body}\n\n${footer}` : footer) };
+  }
+  log(`skipped ${sha.slice(0, 12)} ${title}: does not apply cleanly`);
+  return { sha, title, pr: null, note: 'cherry-pick conflict, skipped' };
+}
+
+/** One batch of replays within `limits`; the state is saved after every commit. */
+async function replay(octokit: Octokit, target: Target, limits: BatchLimits): Promise<BatchResult> {
   const state = readState();
   if (!state) {
     throw new Error('No state/feeder.json yet: run `npm run feeder -- --reset v1.5.4` once first');
@@ -260,28 +269,68 @@ async function replay(octokit: Octokit, target: Target, count: number): Promise<
   const pending = git(['rev-list', '--reverse', '--first-parent', `${state.cursor}..upstream/${state.upstreamBranch}`])
     .split('\n')
     .filter((sha) => sha && !done.has(sha))
-    .slice(0, count);
+    .map((sha): UpstreamCommit => ({ sha, subject: git(['log', '-1', '--format=%s', sha]).trim() }));
   if (pending.length === 0) {
-    console.log(`nothing left to replay: the fork has caught up with ${state.upstream}`);
-    return;
+    log(`nothing left to replay: the fork has caught up with ${state.upstream}`);
+    return { commits: 0, releasable: 0, skippedReleases: 0, exhausted: true };
   }
-  for (const sha of pending) {
-    const title = git(['log', '-1', '--format=%s', sha]).trim();
-    const body = git(['log', '-1', '--format=%b', sha]).trim();
-    const branch = `feeder/${sha.slice(0, 10)}`;
-    const footer = `_Replayed from ${state.upstream}@${sha.slice(0, 12)} by the Ship Night feeder._`;
-    let entry: Replayed;
-    if ((await findPr(octokit, target, branch)) !== null || cherryPick(sha, branch, target.defaultBranch)) {
-      entry = { sha, title, pr: await openAndMerge(octokit, target, branch, title, body ? `${body}\n\n${footer}` : footer) };
-    } else {
-      entry = { sha, title, pr: null, note: 'cherry-pick conflict, skipped' };
-      console.log(`skipped ${sha.slice(0, 12)} ${title}: does not apply cleanly`);
-    }
+  const record = (entry: Replayed): void => {
     state.replayed.push(entry);
-    state.cursor = sha;
+    state.cursor = entry.sha;
     saveState(state);
+  };
+  const result = await runBatch(pending, limits, {
+    replay: async (commit) => {
+      const entry = await replayCommit(octokit, target, state, commit);
+      record(entry);
+      return entry.pr !== null;
+    },
+    skipRelease: (commit) => {
+      record({ sha: commit.sha, title: commit.subject, pr: null, note: 'upstream release commit, skipped' });
+      log(`skipped ${commit.sha.slice(0, 12)} ${commit.subject}: upstream release commit`);
+    },
+  });
+  log(
+    `batch done: ${result.commits} upstream commit(s) taken (${result.releasable} releasable), ` +
+      `${result.skippedReleases} upstream release(s) skipped; ${state.replayed.length} in total since ${state.resetTag}` +
+      (result.exhausted ? `; caught up with ${state.upstream}` : ''),
+  );
+  return result;
+}
+
+/**
+ * Overnight mode: a batch every `minutes` until upstream is exhausted. A failed batch (a GitHub
+ * hiccup, a network blip) is logged and retried at the next interval; its finished commits are
+ * already in the state. SIGINT/SIGTERM stop between batches (a running batch finishes first).
+ */
+async function replayEvery(octokit: Octokit, target: Target, limits: BatchLimits, minutes: number): Promise<void> {
+  const stop = new AbortController();
+  const onSignal = (signal: NodeJS.Signals): void => {
+    log(`${signal} received: stopping between batches`);
+    stop.abort();
+  };
+  process.on('SIGINT', onSignal);
+  process.on('SIGTERM', onSignal);
+  log(`loop mode: a batch every ${minutes} minute(s) until ${target.upstream} is exhausted`);
+  try {
+    for (let batch = 1; !stop.signal.aborted; batch++) {
+      log(`batch ${batch} starting`);
+      try {
+        prepareClone(target);
+        if ((await replay(octokit, target, limits)).exhausted) {
+          log('upstream exhausted: loop finished');
+          return;
+        }
+      } catch (error) {
+        log(`batch ${batch} failed: ${errorText(error)}; retrying in ${minutes} minute(s)`, 'err');
+      }
+      await delay(minutes * 60_000, undefined, { signal: stop.signal }).catch(() => undefined);
+    }
+    log('loop stopped by signal');
+  } finally {
+    process.off('SIGINT', onSignal);
+    process.off('SIGTERM', onSignal);
   }
-  console.log(`replayed ${pending.length} upstream commit(s); ${state.replayed.length} in total since ${state.resetTag}`);
 }
 
 function trackedSources(): string[] {
@@ -308,7 +357,7 @@ function chooseRename(files: readonly string[]): [string, string] {
 async function plant(octokit: Octokit, target: Target): Promise<void> {
   const existing = await findPr(octokit, target, PLANT_BRANCH);
   if (existing?.merged_at) {
-    console.log(`already planted: #${existing.number} ${existing.title}`);
+    log(`already planted: #${existing.number} ${existing.title}`);
     return;
   }
   git(['checkout', '--quiet', '-B', PLANT_BRANCH, `origin/${target.defaultBranch}`]);
@@ -328,7 +377,7 @@ async function plant(octokit: Octokit, target: Target): Promise<void> {
   }
   const body = 'Small cleanup of the query helpers: clearer names, no behaviour change.';
   const number = await openAndMerge(octokit, target, PLANT_BRANCH, PLANT_TITLE, body);
-  console.log(`planted #${number}: renamed export ${from} -> ${to}, labelled fix`);
+  log(`planted #${number}: renamed export ${from} -> ${to}, labelled fix`);
   const state = readState();
   if (state) {
     saveState({ ...state, planted: { pr: number, from, to } });
@@ -336,7 +385,7 @@ async function plant(octokit: Octokit, target: Target): Promise<void> {
 }
 
 async function main(): Promise<void> {
-  const args = parseArgs(process.argv.slice(2));
+  const args = parseFeederArgs(process.argv.slice(2), process.env);
   const octokit = new Octokit({ auth: token(), userAgent: 'ship-night-feeder' });
   const target = await resolveTarget(octokit);
   prepareClone(target);
@@ -344,12 +393,14 @@ async function main(): Promise<void> {
     await reset(octokit, target, args.reset);
   } else if (args.plant) {
     await plant(octokit, target);
+  } else if (args.every === undefined) {
+    await replay(octokit, target, args);
   } else {
-    await replay(octokit, target, args.count);
+    await replayEvery(octokit, target, args, args.every);
   }
 }
 
 main().catch((error: unknown) => {
-  console.error(`feeder: ${error instanceof Error ? error.message : String(error)}`);
+  log(`feeder: ${errorText(error)}`, 'err');
   process.exitCode = 1;
 });
