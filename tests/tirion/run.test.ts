@@ -26,6 +26,29 @@ describe('Tirion result parsing', () => {
     });
   });
 
+  it('reads the documented result-json shape written by tirion 0.5.0', () => {
+    const stdout = readFileSync(join(import.meta.dirname, '../fixtures/tirion/result.json'), 'utf8');
+    const fixture = JSON.parse(stdout) as { final_text: string };
+    const parsed = parseTirionResult(stdout, 0);
+    expect(parsed.ok).toBe(true);
+    expect(parsed.sessionId).toBe('sess_020f9a0229df3a17');
+    expect(parsed.summary.length).toBeGreaterThan(0);
+    expect(parsed.summary.startsWith(fixture.final_text)).toBe(true);
+    expect(parsed.summary.startsWith('All 12 SonarQube issues are fixed')).toBe(true);
+    expect(parsed.costUsd).toBeCloseTo(0.520077, 6);
+    expect(parsed.tokens).toEqual({ input: 339612, output: 9338, total: 348950 });
+  });
+
+  it('fails the documented shape when the outcome is not completed', () => {
+    const stdout = JSON.stringify({
+      session_id: 'sess_x',
+      outcome: { status: 'interrupted' },
+      exit_classification: 'timeout',
+      final_text: 'stopped',
+    });
+    expect(parseTirionResult(stdout, 0)).toMatchObject({ ok: false, sessionId: 'sess_x', summary: 'stopped' });
+  });
+
   it('takes the last JSON line when Tirion printed other lines first, and fails on a non-zero exit', () => {
     const stdout = `permission: allowed write CHANGELOG.md\n${JSON.stringify({ session_id: 's', result: 'timed out' })}\n`;
     expect(parseTirionResult(stdout, 143)).toMatchObject({ ok: false, sessionId: 's', summary: 'timed out' });

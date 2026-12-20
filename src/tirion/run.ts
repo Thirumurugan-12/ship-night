@@ -129,20 +129,74 @@ function tokensOf(result: JsonRecord): TokenUsage | undefined {
 
 const FAILED_STATUSES = new Set(['error', 'failed', 'failure', 'cancelled', 'canceled', 'timed_out', 'timeout', 'refused']);
 
-/** Reads session id, final message, cost and tokens from Tirion's result JSON, whatever its exact nesting. */
+/**
+ * Fields of the documented `--format result-json` shape (schema_version 1): `session_id`,
+ * `outcome.status`, `exit_classification`, `final_text`, and `usage.session` with
+ * `input_tokens`, `output_tokens` and `estimated_usd_micros`.
+ */
+interface DocumentedFields {
+  sessionId?: string;
+  outcomeStatus?: string;
+  exitClassification?: string;
+  finalText?: string;
+  costUsd?: number;
+  input?: number;
+  output?: number;
+}
+
+function documentedFields(result: JsonRecord): DocumentedFields {
+  const outcome = isRecord(result.outcome) ? result.outcome : undefined;
+  const usage = isRecord(result.usage) ? result.usage : undefined;
+  const session = usage && isRecord(usage.session) ? usage.session : undefined;
+  const micros = session?.estimated_usd_micros;
+  return {
+    sessionId: isText(result.session_id) ? result.session_id : undefined,
+    outcomeStatus: isText(outcome?.status) ? outcome.status.toLowerCase() : undefined,
+    exitClassification: isText(result.exit_classification) ? result.exit_classification.toLowerCase() : undefined,
+    finalText: isText(result.final_text) ? result.final_text : undefined,
+    costUsd: isNumber(micros) ? micros / 1_000_000 : undefined,
+    input: isNumber(session?.input_tokens) ? session.input_tokens : undefined,
+    output: isNumber(session?.output_tokens) ? session.output_tokens : undefined,
+  };
+}
+
+/** Tokens from `usage.session`, else whatever token fields can be found. */
+function documentedTokens(doc: DocumentedFields, result: JsonRecord): TokenUsage | undefined {
+  if (doc.input === undefined && doc.output === undefined) {
+    return tokensOf(result);
+  }
+  const total = doc.input !== undefined && doc.output !== undefined ? doc.input + doc.output : undefined;
+  return { input: doc.input, output: doc.output, total };
+}
+
+/** Success from `outcome.status` and `exit_classification` when present, else the guessed status fields. */
+function isFailure(doc: DocumentedFields, result: JsonRecord): boolean {
+  if (doc.outcomeStatus !== undefined || doc.exitClassification !== undefined) {
+    return !(doc.outcomeStatus === 'completed' && doc.exitClassification === 'success');
+  }
+  const status = findValue(result, ['status', 'outcome', 'exit_classification'], isText)?.toLowerCase();
+  return result.is_error === true || result.isError === true || (status !== undefined && FAILED_STATUSES.has(status));
+}
+
+/**
+ * Reads session id, final message, cost and tokens from Tirion's result JSON: the documented
+ * `result-json` fields first, then a search for likely field names at any nesting.
+ */
 export function parseTirionResult(stdout: string, exitCode: number): TirionResult {
   const result = findResultObject(stdout);
   if (!result) {
     return { ok: false, summary: `Tirion printed no result JSON (exit ${exitCode}): ${stdout.trim().slice(-500)}` };
   }
-  const status = findValue(result, ['status', 'outcome', 'exit_classification'], isText)?.toLowerCase();
-  const isError = result.is_error === true || result.isError === true || (status !== undefined && FAILED_STATUSES.has(status));
+  const doc = documentedFields(result);
   return {
-    ok: exitCode === 0 && !isError,
-    sessionId: findValue(result, ['session_id', 'sessionId'], isText),
-    summary: findValue(result, ['final_message', 'finalMessage', 'last_message', 'answer', 'result', 'message', 'summary'], isText) ?? `Tirion exited ${exitCode}`,
-    costUsd: findValue(result, ['total_cost_usd', 'cost_usd', 'costUsd', 'cost'], isNumber),
-    tokens: tokensOf(result),
+    ok: exitCode === 0 && !isFailure(doc, result),
+    sessionId: doc.sessionId ?? findValue(result, ['session_id', 'sessionId'], isText),
+    summary:
+      doc.finalText ??
+      findValue(result, ['final_text', 'final_message', 'finalMessage', 'last_message', 'answer', 'result', 'message', 'summary'], isText) ??
+      `Tirion exited ${exitCode}`,
+    costUsd: doc.costUsd ?? findValue(result, ['total_cost_usd', 'cost_usd', 'costUsd', 'cost'], isNumber),
+    tokens: documentedTokens(doc, result),
   };
 }
 
