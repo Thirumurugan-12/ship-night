@@ -58,6 +58,11 @@ export interface Plan {
   disagreements: Disagreement[];
   /** The crew's own release PRs merged since the tag, left out of `prs` (and so of the changelog). */
   excludedReleasePrs?: number[];
+  /**
+   * PRs merged after the tag's date whose merge commit is not in `baseTag..main`, e.g. PRs of a
+   * history since rewound (GitHub keeps them as merged), left out of `prs`.
+   */
+  notOnMainPrs?: number[];
   reason: string;
 }
 
@@ -66,6 +71,8 @@ export interface ScoutDeps {
   git: Git;
   /** The local clone of the target. */
   repoDir: string;
+  /** The branch releases are cut from; default `main`. */
+  baseBranch?: string;
   apiEntry?: string;
   run: RunContext;
   /** Release PRs the ledger records as the crew's own (effect `release_pr`). */
@@ -181,9 +188,24 @@ function toDisagreement(pr: PlanPr): Disagreement {
   };
 }
 
+/**
+ * Whether a PR's merge commit is in `tagSha..main` of the local clone. Listing by merge date is
+ * only a pre-filter: after a rewind, GitHub still lists PRs merged into the old history.
+ */
+async function isOnMainSinceTag(deps: ScoutDeps, pr: MergedPr, tagSha: string | null): Promise<boolean> {
+  const main = `origin/${deps.baseBranch ?? 'main'}`;
+  if (!(await deps.git.isAncestor(deps.repoDir, pr.mergeCommitSha, main))) {
+    return false;
+  }
+  return tagSha === null || !(await deps.git.isAncestor(deps.repoDir, pr.mergeCommitSha, tagSha));
+}
+
 function explainPlan(plan: Omit<Plan, 'reason'>): string {
   const count = plan.excludedReleasePrs?.length ?? 0;
-  const excluded = count > 0 ? `; ${count} crew release PR(s) excluded (${plan.excludedReleasePrs?.map((pr) => `#${pr}`).join(', ')})` : '';
+  const dropped = plan.notOnMainPrs?.length ?? 0;
+  const excluded =
+    (count > 0 ? `; ${count} crew release PR(s) excluded (${plan.excludedReleasePrs?.map((pr) => `#${pr}`).join(', ')})` : '') +
+    (dropped > 0 ? `; ${dropped} PR(s) not on main dropped` : '');
   if (plan.prs.length === 0) {
     return `nothing merged since ${plan.baseTag ?? 'the beginning'}${excluded}`;
   }
@@ -206,9 +228,18 @@ export async function scout(deps: ScoutDeps): Promise<Plan> {
   const tag = await deps.github.getLatestTag();
   const merged = await deps.github.listMergedPrsSince(tag ? { sha: tag.sha } : { date: EPOCH });
   const excludedReleasePrs = merged.filter((pr) => isCrewReleasePr(pr, deps.releasePrNumbers)).map((pr) => pr.number);
+  const notOnMainPrs: number[] = [];
+  const onMain: MergedPr[] = [];
+  for (const pr of merged.filter((candidate) => !excludedReleasePrs.includes(candidate.number))) {
+    if (await isOnMainSinceTag(deps, pr, tag?.sha ?? null)) {
+      onMain.push(pr);
+    } else {
+      notOnMainPrs.push(pr.number);
+    }
+  }
   const api = new ApiReader(deps);
   const prs: PlanPr[] = [];
-  for (const pr of merged.filter((candidate) => !excludedReleasePrs.includes(candidate.number))) {
+  for (const pr of onMain) {
     prs.push(await examinePr(deps, api, pr));
   }
   const currentVersion = currentVersionOf(tag);
@@ -219,6 +250,7 @@ export async function scout(deps: ScoutDeps): Promise<Plan> {
     prs,
     disagreements: prs.filter((pr) => pr.disagreement).map(toDisagreement),
     excludedReleasePrs,
+    notOnMainPrs,
   };
   const plan: Plan = { ...draft, reason: explainPlan(draft) };
   writeArtifact(deps.run, 'plan.json', plan);

@@ -25,6 +25,8 @@ export class GitError extends Error {
     readonly args: readonly string[],
     readonly stderr: string,
     readonly timedOut: boolean,
+    /** The process exit status; null when it was killed or did not start. */
+    readonly exitCode: number | null = null,
   ) {
     super(message);
   }
@@ -111,7 +113,7 @@ export function createExecGit(options: ExecGitOptions = {}): GitRunner {
         const message = timedOut
           ? `${command} timed out after ${Math.round(timeout / 1000)} s and was killed`
           : `${command} failed: ${stderr.trim() || error.message}`;
-        reject(new GitError(message, args, stderr, timedOut));
+        reject(new GitError(message, args, stderr, timedOut, typeof error.code === 'number' ? error.code : null));
       });
     });
 }
@@ -177,6 +179,11 @@ export interface Git {
   /** The commit `rev` names, or null if it does not resolve. */
   revParse(cwd: string, rev: string): Promise<string | null>;
   commitTime(cwd: string, sha: string): Promise<Date>;
+  /**
+   * Whether commit `ancestor` is reachable from `descendant` (a commit is its own ancestor); false
+   * when this clone does not have `ancestor` at all, e.g. a commit of a history since rewound.
+   */
+  isAncestor(cwd: string, ancestor: string, descendant: string): Promise<boolean>;
 }
 
 const DEFAULT_AUTHOR: GitAuthor = { name: 'Ship Night', email: 'ship-night@users.noreply.github.com' };
@@ -222,7 +229,7 @@ export function createGit(options: GitOptions = {}): Git {
       );
     } catch (error) {
       if (policy.attempts > 1 && isTransientGitError(error) && error instanceof GitError) {
-        throw new GitError(`${error.message} (gave up after ${policy.attempts} attempts)`, error.args, error.stderr, error.timedOut);
+        throw new GitError(`${error.message} (gave up after ${policy.attempts} attempts)`, error.args, error.stderr, error.timedOut, error.exitCode);
       }
       throw error;
     }
@@ -359,6 +366,22 @@ export function createGit(options: GitOptions = {}): Git {
 
     async commitTime(cwd, sha) {
       return new Date((await run(['show', '-s', '--format=%cI', sha], cwd)).trim());
+    },
+
+    async isAncestor(cwd, ancestor, descendant) {
+      if ((await git.revParse(cwd, ancestor)) === null) {
+        return false;
+      }
+      try {
+        await run(['merge-base', '--is-ancestor', ancestor, descendant], cwd);
+        return true;
+      } catch (error) {
+        // Exit 1 is git's "no"; anything else (an unknown descendant, a timeout) is a real failure.
+        if (error instanceof GitError && error.exitCode === 1) {
+          return false;
+        }
+        throw error;
+      }
     },
   };
   return git;

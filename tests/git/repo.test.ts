@@ -25,6 +25,15 @@ describe('git wrapper', () => {
 
   afterAll(() => rmSync(upstream.root, { recursive: true, force: true }));
 
+  it('isAncestor answers from the clone: yes, no, and no for a commit it does not have', async () => {
+    const first = await git.revParse(clone, 'origin/main');
+    expect(first).not.toBeNull();
+    expect(await git.isAncestor(clone, first ?? '', 'origin/main')).toBe(true);
+    expect(await git.isAncestor(clone, 'origin/main', `${first ?? ''}^{commit}`)).toBe(true);
+    expect(await git.isAncestor(clone, 'deadbeef'.repeat(5), 'origin/main')).toBe(false);
+    await expect(git.isAncestor(clone, first ?? '', 'no-such-ref')).rejects.toThrow(GitError);
+  });
+
   it('reuses an existing worktree for the release branch', () => {
     expect(rawGit(worktree, 'branch', '--show-current')).toBe('release/v1.1.0');
   });

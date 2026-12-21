@@ -17,6 +17,11 @@ export class FakeGit implements Git {
   freshWorktrees: string[] = [];
   /** What `revParse` resolves, e.g. `origin/main`; unknown revs resolve to themselves. */
   refs = new Map<string, string>();
+  /**
+   * What `isAncestor` answers: every commit not in `rewound` is on the remote branches (`origin/...`)
+   * and newer than anything else, e.g. a tag.
+   */
+  rewound = new Set<string>();
 
   touch(...files: string[]): void {
     files.forEach((file) => this.dirty.add(file));
@@ -98,5 +103,9 @@ export class FakeGit implements Git {
 
   async commitTime(): Promise<Date> {
     return new Date('2026-12-20T01:00:00Z');
+  }
+
+  async isAncestor(_cwd: string, ancestor: string, descendant: string): Promise<boolean> {
+    return descendant.startsWith('origin/') && !this.rewound.has(ancestor);
   }
 }

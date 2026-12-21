@@ -28,7 +28,16 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { Octokit } from '@octokit/rest';
 import { ghBin, gitBin } from '../src/system/executables.ts';
 import { resolveWorkDir } from '../src/system/work-dir.ts';
-import { parseFeederArgs, runBatch, type BatchLimits, type BatchResult, type UpstreamCommit } from './feeder-rules.ts';
+import {
+  feederBranch,
+  newResetId,
+  parseFeederArgs,
+  runBatch,
+  usablePr,
+  type BatchLimits,
+  type BatchResult,
+  type UpstreamCommit,
+} from './feeder-rules.ts';
 
 const STATE_PATH = resolve('state/feeder.json');
 let cloneDirPath: string | undefined;
@@ -52,7 +61,7 @@ function cloneDir(): string {
 const LOG_PATH = resolve('runs/feeder.log');
 const GIT_TIMEOUT_MS = (Number(process.env.GIT_NETWORK_TIMEOUT_SECONDS) || 120) * 1000;
 const PLANT_TITLE = 'fix: tidy query helpers';
-const PLANT_BRANCH = 'feeder/plant-tidy-query';
+const PLANT_LEAF = 'plant-tidy-query';
 const IDENTITY = ['-c', 'user.name=Ship Night feeder', '-c', 'user.email=ship-night-feeder@users.noreply.github.com'];
 
 /** Exported functions the plant may rename, most fitting first. */
@@ -75,6 +84,8 @@ interface FeederState {
   upstream: string;
   upstreamBranch: string;
   resetTag: string;
+  /** Made at `--reset` and part of every branch name; absent in state written before reset ids. */
+  resetId?: string;
   /** The last upstream commit replayed (or the reset tag's commit). */
   cursor: string;
   replayed: Replayed[];
@@ -201,7 +212,8 @@ async function reset(octokit: Octokit, target: Target, tag: string): Promise<voi
   const sha = git(['rev-parse', '--verify', `refs/tags/${tag}^{commit}`]).trim();
   const repo = { owner: target.owner, repo: target.name };
   await octokit.rest.git.updateRef({ ...repo, ref: `heads/${target.defaultBranch}`, sha, force: true });
-  log(`fork ${target.owner}/${target.name} ${target.defaultBranch} reset to ${target.upstream}@${tag} (${sha.slice(0, 12)})`);
+  const resetId = newResetId();
+  log(`fork ${target.owner}/${target.name} ${target.defaultBranch} reset to ${target.upstream}@${tag} (${sha.slice(0, 12)}), reset id ${resetId}`);
   const tags = await octokit.paginate(octokit.rest.repos.listTags, { ...repo, per_page: 100 });
   for (const newer of tags.filter((candidate) => isNewer(candidate.name, tag))) {
     await octokit.rest.git.deleteRef({ ...repo, ref: `tags/${newer.name}` });
@@ -212,6 +224,7 @@ async function reset(octokit: Octokit, target: Target, tag: string): Promise<voi
     upstream: target.upstream,
     upstreamBranch: target.upstreamBranch,
     resetTag: tag,
+    resetId,
     cursor: sha,
     replayed: [],
   });
@@ -223,9 +236,40 @@ interface PrRef {
   merged_at: string | null;
 }
 
+/** Whether `sha` is on the fork's main in the feeder clone (`origin` fetched first). */
+function isOnForkMain(sha: string, defaultBranch: string): boolean {
+  try {
+    git(['cat-file', '-e', `${sha}^{commit}`]);
+  } catch {
+    return false; // Not even in the clone: a commit of a history since rewound.
+  }
+  try {
+    git(['merge-base', '--is-ancestor', sha, `origin/${defaultBranch}`]);
+    return true;
+  } catch (error) {
+    // Exit 1 is git's "no"; anything else is a real failure.
+    if ((error as { cause?: { status?: number } }).cause?.status === 1) {
+      return false;
+    }
+    throw error;
+  }
+}
+
+/**
+ * The PR to reuse for `branch`: an open one, or a merged one whose merge commit is on the fork's
+ * main. A PR merged into a history `--reset` threw away does not count (see `usablePr`).
+ */
 async function findPr(octokit: Octokit, target: Target, branch: string): Promise<PrRef | null> {
   const { data } = await octokit.rest.pulls.list({ owner: target.owner, repo: target.name, head: `${target.owner}:${branch}`, state: 'all' });
-  return data[0] ?? null;
+  if (data.some((pr) => pr.merged_at !== null)) {
+    git(['fetch', '--quiet', '--prune', 'origin']);
+  }
+  const found = usablePr(data, (sha) => isOnForkMain(sha, target.defaultBranch));
+  const stale = data.filter((pr) => pr.merged_at !== null && pr !== found).map((pr) => `#${pr.number}`);
+  if (found === null && stale.length > 0) {
+    log(`${branch}: merged ${stale.join(', ')} not on ${target.defaultBranch} (rewound history); opening a new PR`);
+  }
+  return found;
 }
 
 /** Merges with a squash, waiting a little while GitHub works out mergeability. */
@@ -244,9 +288,15 @@ async function merge(octokit: Octokit, target: Target, number: number, title: st
   }
 }
 
-/** Opens (or reuses) the PR for `branch`, merges it if needed, deletes the branch; returns its number. */
-async function openAndMerge(octokit: Octokit, target: Target, branch: string, title: string, body: string): Promise<number> {
-  let pr = await findPr(octokit, target, branch);
+/** Opens a PR for `branch` unless `existing` is reused, merges it if needed, deletes the branch; returns its number. */
+async function openAndMerge(
+  octokit: Octokit,
+  target: Target,
+  branch: string,
+  pull: { title: string; body: string; existing: PrRef | null },
+): Promise<number> {
+  const { title, body } = pull;
+  let pr = pull.existing;
   if (!pr) {
     git(['push', '--quiet', '--force', 'origin', `refs/heads/${branch}:refs/heads/${branch}`]);
     const { data: created } = await octokit.rest.pulls.create({ owner: target.owner, repo: target.name, head: branch, base: target.defaultBranch, title, body });
@@ -278,10 +328,12 @@ function cherryPick(sha: string, branch: string, defaultBranch: string): boolean
 async function replayCommit(octokit: Octokit, target: Target, state: FeederState, commit: UpstreamCommit): Promise<Replayed> {
   const { sha, subject: title } = commit;
   const body = git(['log', '-1', '--format=%b', sha]).trim();
-  const branch = `feeder/${sha.slice(0, 10)}`;
+  const branch = feederBranch(state.resetId, sha.slice(0, 10));
   const footer = `_Replayed from ${state.upstream}@${sha.slice(0, 12)} by the Ship Night feeder._`;
-  if ((await findPr(octokit, target, branch)) !== null || cherryPick(sha, branch, target.defaultBranch)) {
-    return { sha, title, pr: await openAndMerge(octokit, target, branch, title, body ? `${body}\n\n${footer}` : footer) };
+  const existing = await findPr(octokit, target, branch);
+  if (existing !== null || cherryPick(sha, branch, target.defaultBranch)) {
+    const pr = await openAndMerge(octokit, target, branch, { title, body: body ? `${body}\n\n${footer}` : footer, existing });
+    return { sha, title, pr };
   }
   log(`skipped ${sha.slice(0, 12)} ${title}: does not apply cleanly`);
   return { sha, title, pr: null, note: 'cherry-pick conflict, skipped' };
@@ -383,12 +435,13 @@ function chooseRename(files: readonly string[]): [string, string] {
 
 /** Opens and merges "fix: tidy query helpers", which renames an export: a breaking change labelled as a fix. */
 async function plant(octokit: Octokit, target: Target): Promise<void> {
-  const existing = await findPr(octokit, target, PLANT_BRANCH);
+  const branch = feederBranch(readState()?.resetId, PLANT_LEAF);
+  const existing = await findPr(octokit, target, branch);
   if (existing?.merged_at) {
     log(`already planted: #${existing.number} ${existing.title}`);
     return;
   }
-  git(['checkout', '--quiet', '-B', PLANT_BRANCH, `origin/${target.defaultBranch}`]);
+  git(['checkout', '--quiet', '-B', branch, `origin/${target.defaultBranch}`]);
   const files = trackedSources();
   const [from, to] = chooseRename(files);
   const word = new RegExp(`\\b${from}\\b`, 'g');
@@ -404,7 +457,7 @@ async function plant(octokit: Octokit, target: Target): Promise<void> {
     git([...IDENTITY, 'commit', '--quiet', '--all', '-m', PLANT_TITLE]);
   }
   const body = 'Small cleanup of the query helpers: clearer names, no behaviour change.';
-  const number = await openAndMerge(octokit, target, PLANT_BRANCH, PLANT_TITLE, body);
+  const number = await openAndMerge(octokit, target, branch, { title: PLANT_TITLE, body, existing });
   log(`planted #${number}: renamed export ${from} -> ${to}, labelled fix`);
   const state = readState();
   if (state) {

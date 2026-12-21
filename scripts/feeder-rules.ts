@@ -87,6 +87,53 @@ export function isReleasable(subject: string): boolean {
   return match[2] === '!' || RELEASABLE_TYPES.has(match[1].toLowerCase());
 }
 
+/**
+ * A fresh id for one `--reset`: `r` and the compact UTC time, e.g. `r20261221T031500Z`. It goes into
+ * every branch name, so a replay after a rewind never finds the PRs of the history it replaced.
+ */
+export function newResetId(now: Date = new Date()): string {
+  return `r${now.toISOString().replaceAll(/[-:]/g, '').replace(/\.\d+/, '')}`;
+}
+
+/**
+ * The feeder's branch for `leaf` (a short upstream sha or `plant-tidy-query`): `feeder/<resetId>/<leaf>`,
+ * or the old `feeder/<leaf>` for a state file written before reset ids existed.
+ */
+export function feederBranch(resetId: string | undefined, leaf: string): string {
+  if (resetId === undefined) {
+    return `feeder/${leaf}`;
+  }
+  if (!/^[\w-]+$/.test(resetId)) {
+    throw new Error(`Unusual reset id "${resetId}" in state/feeder.json`);
+  }
+  return `feeder/${resetId}/${leaf}`;
+}
+
+/** The fields of a GitHub pull request the feeder decides on. */
+export interface FoundPr {
+  number: number;
+  state: string;
+  merged_at: string | null;
+  merge_commit_sha: string | null;
+}
+
+/**
+ * The PR to reuse for a branch, newest first as GitHub lists them: an open one, or a merged one
+ * whose merge commit is on the fork's main. A merged PR of a rewound history (its merge commit gone
+ * from main) and a PR closed without merging do not count: the branch is pushed again and a new
+ * PR opened.
+ */
+export function usablePr<T extends FoundPr>(prs: readonly T[], isOnMain: (sha: string) => boolean): T | null {
+  return (
+    prs.find((pr) => {
+      if (pr.merged_at === null) {
+        return pr.state === 'open';
+      }
+      return pr.merge_commit_sha !== null && isOnMain(pr.merge_commit_sha);
+    }) ?? null
+  );
+}
+
 export interface UpstreamCommit {
   sha: string;
   subject: string;

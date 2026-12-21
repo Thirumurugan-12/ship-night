@@ -1,13 +1,53 @@
 import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_COUNT,
+  feederBranch,
   isReleasable,
+  newResetId,
+  usablePr,
   isUpstreamRelease,
   parseFeederArgs,
   runBatch,
   type BatchLimits,
   type UpstreamCommit,
 } from '../scripts/feeder-rules.ts';
+
+describe('reset ids and branch names', () => {
+  it('makes a compact UTC reset id', () => {
+    expect(newResetId(new Date('2026-12-21T03:15:00.123Z'))).toBe('r20261221T031500Z');
+  });
+
+  it('puts the reset id in every branch name, keeping the old names for state without one', () => {
+    expect(feederBranch('r20261221T031500Z', '0123456789')).toBe('feeder/r20261221T031500Z/0123456789');
+    expect(feederBranch('r20261221T031500Z', 'plant-tidy-query')).toBe('feeder/r20261221T031500Z/plant-tidy-query');
+    expect(feederBranch(undefined, '0123456789')).toBe('feeder/0123456789');
+    expect(() => feederBranch('../main', 'x')).toThrow(/Unusual reset id/);
+  });
+});
+
+describe('usablePr', () => {
+  const pr = (number: number, state: string, mergeSha: string | null) => ({
+    number,
+    state,
+    merged_at: mergeSha ? '2026-12-20T00:00:00Z' : null,
+    merge_commit_sha: mergeSha,
+  });
+  const onMain = (sha: string): boolean => sha.startsWith('main-');
+
+  it('reuses an open PR or a merged one whose merge commit is on main', () => {
+    expect(usablePr([pr(3, 'open', null)], onMain)?.number).toBe(3);
+    expect(usablePr([pr(4, 'closed', 'main-4')], onMain)?.number).toBe(4);
+  });
+
+  it('ignores a merged PR of a rewound history and a PR closed without merging', () => {
+    expect(usablePr([pr(1, 'closed', 'old-1'), pr(2, 'closed', null)], onMain)).toBeNull();
+    expect(usablePr([pr(9, 'closed', 'old-9'), pr(5, 'closed', 'main-5')], onMain)?.number).toBe(5);
+  });
+
+  it('finds nothing in an empty list', () => {
+    expect(usablePr([], onMain)).toBeNull();
+  });
+});
 
 describe('isUpstreamRelease', () => {
   it.each([

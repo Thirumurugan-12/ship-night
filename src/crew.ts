@@ -458,7 +458,13 @@ export class Crew {
   }
 
   private runScout(run: RunContext): Promise<Plan> {
-    return scout({ ...this.ports, repoDir: this.config.repoDir, run, releasePrNumbers: this.recordedReleasePrs() });
+    return scout({
+      ...this.ports,
+      repoDir: this.config.repoDir,
+      baseBranch: this.config.baseBranch,
+      run,
+      releasePrNumbers: this.recordedReleasePrs(),
+    });
   }
 
   /** Every release PR the ledger records for this repository: the crew's own, never release content. */

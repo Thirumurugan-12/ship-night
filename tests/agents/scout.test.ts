@@ -5,7 +5,7 @@ import { isCrewReleasePr, scout, type Plan } from '../../src/agents/scout.js';
 import type { MergedPr } from '../../src/github/client.js';
 import { createGit } from '../../src/git/repo.js';
 import { FakeGitHub } from '../fakes/github.js';
-import { createUpstream, type UpstreamRepo } from '../helpers/git-repo.js';
+import { createUpstream, git as rawGit, type UpstreamRepo } from '../helpers/git-repo.js';
 
 const V1 = `export function joinUrl(base: string, path: string): string {
   return base + path;
@@ -138,6 +138,52 @@ describe('scout', () => {
     });
     expect(empty).toMatchObject({ baseTag: null, currentVersion: '0.0.0', nextVersion: null, prs: [] });
     expect(empty.reason).toBe('nothing merged since the beginning');
+  });
+});
+
+describe('scout after a rewind of main', () => {
+  let upstream: UpstreamRepo;
+  let plan: Plan;
+
+  beforeAll(async () => {
+    upstream = createUpstream();
+    const tagSha = upstream.commit('chore: v1.5.4', { 'src/index.ts': V1 });
+    // The old history: a breaking PR merged into main, fetched by the crew's clone...
+    const rewound = upstream.commit('fix: tidy query helpers', { 'src/index.ts': V2 });
+    const git = createGit();
+    const repoDir = join(upstream.root, 'clone');
+    await git.ensureClone(upstream.dir, repoDir);
+    // ...then main is force-reset to the tag; GitHub still lists the old PR as merged.
+    rawGit(upstream.dir, 'reset', '--quiet', '--hard', tagSha);
+    const squashed = upstream.commit('feat: add withTrailingSlash', { 'src/index.ts': `${V1}${V3.slice(V2.length)}` });
+    rawGit(upstream.dir, 'checkout', '--quiet', '-b', 'feature-52');
+    upstream.commit('fix: typo in readme', { 'README.md': 'widgets!' });
+    rawGit(upstream.dir, 'checkout', '--quiet', 'main');
+    rawGit(upstream.dir, 'merge', '--quiet', '--no-ff', '-m', 'Merge pull request #52', 'feature-52');
+    const mergeCommit = rawGit(upstream.dir, 'rev-parse', 'HEAD');
+
+    const github = new FakeGitHub();
+    github.tags = [{ name: 'v1.5.4', sha: tagSha }];
+    github.merged = [
+      mergedPr(1, 'chore: v1.5.4', tagSha),
+      mergedPr(2, 'fix: tidy query helpers', rewound),
+      mergedPr(3, 'feat: add withTrailingSlash', squashed),
+      mergedPr(4, 'fix: typo in readme', mergeCommit),
+    ];
+    plan = await scout({ github, git, repoDir, run: { runsDir: join(upstream.root, 'runs'), runId: 'run-1' } });
+  });
+
+  afterAll(() => rmSync(upstream.root, { recursive: true, force: true }));
+
+  it('ignores PRs whose merge commit is not in baseTag..main, and says how many', () => {
+    expect(plan.notOnMainPrs).toEqual([1, 2]);
+    expect(plan.reason).toBe('1.5.4 -> 1.6.0: feature from #3; 2 PR(s) not on main dropped');
+  });
+
+  it('keeps squash- and merge-commit PRs that are on main', () => {
+    expect(plan.prs.map((pr) => pr.number)).toEqual([3, 4]);
+    expect(plan.prs[0]?.apiDiff.added).toEqual(['withTrailingSlash']);
+    expect(plan).toMatchObject({ nextVersion: '1.6.0', disagreements: [] });
   });
 });
 
