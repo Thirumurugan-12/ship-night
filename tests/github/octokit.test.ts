@@ -116,6 +116,19 @@ describe('OctokitGitHub (offline, through an injected fetch)', () => {
     ).resolves.toMatchObject({ number: 8, merged: true });
   });
 
+  it('treats a commit as on the base branch only when main is at or ahead of it', async () => {
+    const compare = (status: number, json: unknown) => {
+      const { github, requests } = client({ [`GET ${REPO}/compare/m1...main`]: () => ({ status, json }) });
+      return { result: github.isOnBaseBranch('m1'), requests };
+    };
+    await expect(compare(200, { status: 'ahead' }).result).resolves.toBe(true);
+    await expect(compare(200, { status: 'identical' }).result).resolves.toBe(true);
+    await expect(compare(200, { status: 'diverged' }).result).resolves.toBe(false);
+    await expect(compare(200, { status: 'behind' }).result).resolves.toBe(false);
+    await expect(compare(404, { message: 'Not Found' }).result).resolves.toBe(false);
+    await expect(compare(422, { message: 'Unprocessable' }).result).rejects.toMatchObject({ status: 422 });
+  });
+
   it('marks a draft ready, then merges at the given sha', async () => {
     const { github, requests } = client({
       [`GET ${REPO}/pulls/7`]: () => ({ json: pull(7, { draft: true }) }),

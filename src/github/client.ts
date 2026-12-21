@@ -84,6 +84,12 @@ export interface GitHubPort {
   /** Marks a draft PR ready and merges it, only if its head is still `sha`; returns the merge commit sha. */
   markReadyAndMerge(prNumber: number, sha: string): Promise<string>;
   getPr(prNumber: number): Promise<PullRequest>;
+  /**
+   * Whether commit `sha` is reachable from the base branch (the base branch is at or ahead of it).
+   * False when the branch has diverged from it, is behind it, or the commit no longer exists, as
+   * after the operator force-reset the base branch to an older tag.
+   */
+  isOnBaseBranch(sha: string): Promise<boolean>;
   addLabel(prNumber: number, label: string): Promise<void>;
   comment(prNumber: number, body: string): Promise<void>;
   /** Closes the PR without merging it. */

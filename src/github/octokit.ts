@@ -218,6 +218,15 @@ export class OctokitGitHub implements GitHubPort {
     return toPullRequest(data);
   }
 
+  async isOnBaseBranch(sha: string): Promise<boolean> {
+    // One commit per page: only the status matters, not the commit list.
+    const response = await orNull(
+      this.octokit.rest.repos.compareCommitsWithBasehead({ ...this.ref, basehead: `${sha}...${this.baseBranch}`, per_page: 1 }),
+    );
+    const status = response?.data.status;
+    return status === 'ahead' || status === 'identical';
+  }
+
   async addLabel(prNumber: number, label: string): Promise<void> {
     await this.octokit.rest.issues.addLabels({ ...this.ref, issue_number: prNumber, labels: [label] });
   }

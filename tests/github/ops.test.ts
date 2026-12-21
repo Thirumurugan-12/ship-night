@@ -4,7 +4,8 @@ import type { EffectContext } from '../../src/github/context.js';
 import { ensureMerged, ensureRefusalNotice, ensureReleasePr, REFUSED_LABEL } from '../../src/github/prs.js';
 import { ensureDraftRelease } from '../../src/github/releases.js';
 import { ensureTag } from '../../src/github/tags.js';
-import { findEffect } from '../../src/ledger/effects.js';
+import type { PullRequest } from '../../src/github/client.js';
+import { findEffect, recordEffect } from '../../src/ledger/effects.js';
 import { openLedger, type Ledger } from '../../src/ledger/store.js';
 import { FakeGitHub, SimulatedCrash } from '../fakes/github.js';
 
@@ -42,9 +43,56 @@ describe('idempotent GitHub effects', () => {
     });
 
     it('reuses a merged PR with the same head instead of opening a second', async () => {
-      const merged = Object.assign(github.seedPr(prInput.head), { state: 'closed', merged: true });
+      const merged = Object.assign(github.seedPr(prInput.head), { state: 'closed', merged: true, mergeCommitSha: 'on-main' });
       await expect(ensureReleasePr(ctx, prInput)).resolves.toEqual({ value: merged.number, source: 'remote' });
       expect(github.writes.createPr).toBe(0);
+    });
+
+    it('reuses an open PR with the same head', async () => {
+      const open = github.seedPr(prInput.head);
+      await expect(ensureReleasePr(ctx, prInput)).resolves.toEqual({ value: open.number, source: 'remote' });
+      expect(github.writes.createPr).toBe(0);
+    });
+
+    describe('when main was force-reset below a merged PR with the same head', () => {
+      let warnings: string[];
+      let stale: PullRequest;
+
+      beforeEach(() => {
+        warnings = [];
+        ctx = { ...ctx, warn: (message) => warnings.push(message) };
+        stale = Object.assign(github.seedPr(prInput.head), { state: 'closed', merged: true, mergeCommitSha: 'rewritten-away' });
+        github.offBase.add('rewritten-away');
+      });
+
+      it('ignores it, warns and opens a new PR', async () => {
+        const result = await ensureReleasePr(ctx, prInput);
+        expect(result.source).toBe('created');
+        expect(result.value).not.toBe(stale.number);
+        expect(github.writes.createPr).toBe(1);
+        expect(warnings).toEqual([
+          `ignoring merged PR #${stale.number}: its merge commit is no longer on main (history was rewritten)`,
+        ]);
+        expect(findEffect(ledger, { repo: 'acme/widgets', version: '2.0.0', type: 'release_pr' })?.externalId).toBe(String(result.value));
+      });
+
+      it('after a crash between createPr and the ledger write, reuses the new PR, not the stale one', async () => {
+        github.crashAfterWrite('createPr');
+        await expect(ensureReleasePr(ctx, prInput)).rejects.toThrow(SimulatedCrash);
+        await expect(ensureReleasePr(ctx, prInput)).resolves.toEqual({ value: github.prs.at(-1)?.number, source: 'remote' });
+        expect(github.writes.createPr).toBe(1);
+      });
+
+      it('replaces a ledger row that points at it', async () => {
+        recordEffect(ledger, { repo: 'acme/widgets', version: '2.0.0', type: 'release_pr' }, String(stale.number));
+        const fresh = await ensureReleasePr(ctx, prInput);
+        expect(fresh.source).toBe('created');
+        expect(fresh.value).not.toBe(stale.number);
+        expect(warnings).toEqual([
+          `ignoring merged PR #${stale.number}: its merge commit is no longer on main (history was rewritten)`,
+        ]);
+        expect(findEffect(ledger, { repo: 'acme/widgets', version: '2.0.0', type: 'release_pr' })?.externalId).toBe(String(fresh.value));
+      });
     });
 
     it('opens a fresh PR when the only PR with the same head was closed without merging', async () => {
@@ -86,7 +134,7 @@ describe('idempotent GitHub effects', () => {
       });
 
       it('keeps a recorded PR that is open or merged', async () => {
-        Object.assign(await github.getPr(closedNumber), { merged: true });
+        Object.assign(await github.getPr(closedNumber), { merged: true, mergeCommitSha: 'on-main' });
         await expect(ensureReleasePr(ctx, prInput)).resolves.toEqual({ value: closedNumber, source: 'ledger' });
         expect(warnings).toEqual([]);
       });
@@ -100,6 +148,14 @@ describe('idempotent GitHub effects', () => {
       await expect(ensureMerged(ctx, pr.number, 'proven-sha')).rejects.toThrow(SimulatedCrash);
       await expect(ensureMerged(ctx, pr.number, 'proven-sha')).resolves.toEqual({ value: `merge-of-${pr.number}`, source: 'remote' });
       expect(github.writes.markReadyAndMerge).toBe(1);
+    });
+
+    it('refuses a PR merged into a history main no longer has, and merges nothing', async () => {
+      const pr = Object.assign(github.seedPr(prInput.head, 'proven-sha'), { state: 'closed', merged: true, mergeCommitSha: 'gone' });
+      github.offBase.add('gone');
+      await expect(ensureMerged(ctx, pr.number, 'proven-sha')).rejects.toThrow(RefusedError);
+      expect(github.writes.markReadyAndMerge).toBe(0);
+      expect(findEffect(ledger, { repo: ctx.repo, version: ctx.version, type: 'merge' })).toBeUndefined();
     });
 
     it('never merges a head other than the proven one', async () => {

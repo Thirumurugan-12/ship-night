@@ -29,6 +29,8 @@ export class FakeGitHub implements GitHubPort {
   prs: PullRequest[] = [];
   releases: GitHubRelease[] = [];
   comments: { prNumber: number; body: string }[] = [];
+  /** Commits no longer reachable from the base branch (diverged, behind or gone); all others are on it. */
+  offBase = new Set<string>();
   readonly writes: Record<WriteMethod, number> = {
     createPr: 0,
     markReadyAndMerge: 0,
@@ -101,6 +103,10 @@ export class FakeGitHub implements GitHubPort {
       throw new Error(`No PR #${prNumber}`);
     }
     return pr;
+  }
+
+  async isOnBaseBranch(sha: string): Promise<boolean> {
+    return !this.offBase.has(sha);
   }
 
   async addLabel(prNumber: number, label: string): Promise<void> {

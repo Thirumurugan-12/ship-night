@@ -1,5 +1,6 @@
 import { afterRemoteCreate, createOrFindLanded, findEffect, replaceEffect } from '../ledger/effects.js';
-import { isClosedUnmerged } from './client.js';
+import { RefusedError } from '../errors.js';
+import { isClosedUnmerged, type PullRequest } from './client.js';
 import { EFFECT, ensureScopedEffect, type EffectContext, type Ensured } from './context.js';
 
 export interface ReleasePrInput {
@@ -9,10 +10,41 @@ export interface ReleasePrInput {
   body: string;
 }
 
-/** The open or merged PR with this head, or null; a PR closed without merging never counts. */
-async function findUsablePr(ctx: EffectContext, head: string): Promise<number | null> {
-  const existing = await ctx.github.findPrByHead(head);
-  return existing && !isClosedUnmerged(existing) ? existing.number : null;
+/**
+ * Whether a merged PR's merge commit is still on the base branch. A force-reset of the base
+ * branch (e.g. `feeder --reset`) leaves merged PRs whose merge commits are gone from it; such a
+ * PR must never stand in for the release PR, or the tag would land on a commit off the branch.
+ */
+async function isMergeOnBase(ctx: EffectContext, pull: PullRequest): Promise<boolean> {
+  return pull.mergeCommitSha !== null && (await ctx.github.isOnBaseBranch(pull.mergeCommitSha));
+}
+
+function warnRewritten(ctx: EffectContext, pull: PullRequest, base: string): void {
+  ctx.warn?.(`ignoring merged PR #${pull.number}: its merge commit is no longer on ${base} (history was rewritten)`);
+}
+
+/**
+ * Whether a PR can stand for the release PR: an open one, or a merged one whose merge commit is
+ * still on the base branch. A PR closed without merging never counts. Warns about an ignored
+ * merged PR unless it is `reported` (the caller already warned about it).
+ */
+async function isUsablePr(ctx: EffectContext, pull: PullRequest, base: string, reported?: number): Promise<boolean> {
+  if (isClosedUnmerged(pull)) {
+    return false;
+  }
+  if (!pull.merged || (await isMergeOnBase(ctx, pull))) {
+    return true;
+  }
+  if (pull.number !== reported) {
+    warnRewritten(ctx, pull, base);
+  }
+  return false;
+}
+
+/** The open or merged PR with this head, or null; see `isUsablePr`. */
+async function findUsablePr(ctx: EffectContext, input: ReleasePrInput, reported?: number): Promise<number | null> {
+  const existing = await ctx.github.findPrByHead(input.head);
+  return existing && (await isUsablePr(ctx, existing, input.base, reported)) ? existing.number : null;
 }
 
 async function createReleasePr(ctx: EffectContext, input: ReleasePrInput): Promise<number> {
@@ -20,20 +52,24 @@ async function createReleasePr(ctx: EffectContext, input: ReleasePrInput): Promi
 }
 
 /**
- * The ledger's PR, unless a human has since closed it without merging. Then a fresh PR replaces
- * it (an open or merged one with the same head if a crashed run already opened it, else a new
- * one) and the ledger row is pointed at the replacement.
+ * The ledger's PR, unless a human has since closed it without merging or it was merged into a
+ * history the base branch no longer has. Then a fresh PR replaces it (a usable one with the same
+ * head if a crashed run already opened it, else a new one) and the ledger row is pointed at the
+ * replacement.
  */
 async function reuseRecordedPr(ctx: EffectContext, input: ReleasePrInput, recorded: number): Promise<Ensured<number>> {
   const pull = await ctx.github.getPr(recorded);
-  if (!isClosedUnmerged(pull)) {
+  if (isClosedUnmerged(pull)) {
+    ctx.warn?.(`release PR #${recorded} was closed without merging; opening a fresh PR for ${input.head}`);
+  } else if (pull.merged && !(await isMergeOnBase(ctx, pull))) {
+    warnRewritten(ctx, pull, input.base);
+  } else {
     return { value: recorded, source: 'ledger' };
   }
-  ctx.warn?.(`release PR #${recorded} was closed without merging; opening a fresh PR for ${input.head}`);
-  const found = await findUsablePr(ctx, input.head);
+  const found = await findUsablePr(ctx, input, recorded);
   const { id: number, source } =
     found === null
-      ? await createOrFindLanded(() => createReleasePr(ctx, input), () => findUsablePr(ctx, input.head))
+      ? await createOrFindLanded(() => createReleasePr(ctx, input), () => findUsablePr(ctx, input, recorded))
       : { id: found, source: 'remote' as const };
   const target = { repo: ctx.repo, version: ctx.version, type: EFFECT.releasePr };
   if (found === null) {
@@ -54,7 +90,7 @@ export async function ensureReleasePr(ctx: EffectContext, input: ReleasePrInput)
   }
   const { value, source } = await ensureScopedEffect(ctx, EFFECT.releasePr, {
     find: async () => {
-      const found = await findUsablePr(ctx, input.head);
+      const found = await findUsablePr(ctx, input);
       return found === null ? null : String(found);
     },
     create: async () => String(await createReleasePr(ctx, input)),
@@ -62,12 +98,24 @@ export async function ensureReleasePr(ctx: EffectContext, input: ReleasePrInput)
   return { value: Number(value), source };
 }
 
-/** Merges the PR at exactly `headSha`, unless it is already merged; returns the merge commit sha. */
+/**
+ * Merges the PR at exactly `headSha`, unless it is already merged; returns the merge commit sha.
+ * Refuses a PR merged into a history the base branch no longer has: tagging its merge commit
+ * would release a commit that is not on the base branch, and a merged PR cannot be merged again.
+ */
 export function ensureMerged(ctx: EffectContext, prNumber: number, headSha: string): Promise<Ensured<string>> {
   return ensureScopedEffect(ctx, EFFECT.merge, {
     find: async () => {
       const pull = await ctx.github.getPr(prNumber);
-      return pull.merged ? pull.mergeCommitSha : null;
+      if (!pull.merged) {
+        return null;
+      }
+      if (!(await isMergeOnBase(ctx, pull))) {
+        throw new RefusedError(
+          `PR #${prNumber} is merged, but its merge commit ${pull.mergeCommitSha ?? '(none)'} is no longer on the base branch (history was rewritten)`,
+        );
+      }
+      return pull.mergeCommitSha;
     },
     create: () => ctx.github.markReadyAndMerge(prNumber, headSha),
   });
