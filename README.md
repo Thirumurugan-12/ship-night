@@ -4,7 +4,18 @@ An overnight release crew built on Omega. It reads the PRs merged since the last
 
 Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) with Tirion, Omega and SonarQube Cloud.
 
-**Demo video (2 min):** https://youtu.be/xl85GnjTTvU · **SonarQube Cloud:** [Thirumurugan-12_ship-night](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) · **6-hour run log:** [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/)
+**Demo video (2 min):** https://youtu.be/xl85GnjTTvU · **SonarQube Cloud:** [Thirumurugan-12_ship-night](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) · **6-hour run log:** [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/) · **Morning brief (HTML):** [preview](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html) · **For judges:** [JUDGES.md](JUDGES.md)
+
+[![Screenshot of the morning brief dashboard for the 6-hour run (docs/morning-brief.html)](docs/images/morning-brief.png)](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html)
+
+## Why the agents are deterministic
+
+Scout's semver decision is deterministic on purpose: a hallucinated version is a broken release, and a published version cannot be taken back. Tirion is the only model in the loop, and it makes every code change: the changelog, the version bump, and the repairs when SonarQube or the tests say no. The Omega agents are the roles, the handoffs, the checkpoints and the retries. Each agent runs as Omega steps ([`src/crew.ts`](src/crew.ts)), and each step writes a file the next step reads:
+
+- **Scout** ([`src/agents/scout.ts`](src/agents/scout.ts)) diffs the public API of the merged PRs and hands `plan.json` (next version, PRs, label-versus-code disagreements, reason) to Drafter.
+- **Drafter** ([`src/agents/drafter.ts`](src/agents/drafter.ts)) has Tirion write the changelog and the bump, commits and pushes, and hands `draft.json` (branch, commit, Tirion session) to Shipper.
+- **Prover** ([`src/agents/prover.ts`](src/agents/prover.ts)) reads the release PR from `pr.json`, waits for the SonarQube gate, runs the tests, sends failures to Tirion for repair, and hands `proof.json` (gate, issues, tests, verdict) to Shipper.
+- **Shipper** ([`src/agents/shipper.ts`](src/agents/shipper.ts)) opens the release PR (`pr.json`), and only on a passing proof merges, tags and creates the draft release (`ship.json`), then writes the morning brief.
 
 ## The problem
 
@@ -48,17 +59,55 @@ The crew ran unattended under a supervisor from 2026-12-21 09:29:04Z (14:59 IST)
 | v2.1.0 | feature from #91 "fix: fix parsePath return type" (adds an export) | fix: overruled | #92 |
 | v2.1.1 | fix from #94 "fix(withBase, withoutBase): prevent false prefix matches" | fix | #95 |
 
-Measured: 7 cycles (6 releases, 1 "nothing to release"). GitHub holds exactly 6 release PRs and 6 draft releases from this run, no duplicates. 6 Tirion changelog runs, average 22.5 s, $1.28 in total by Tirion's estimate. 36 heartbeats.
+Measured: 7 cycles (6 releases, 1 "nothing to release"). GitHub holds exactly 6 release PRs and 6 draft releases from this run, no duplicates. 6 Tirion changelog runs, average 22.5 s, $1.28 in total by Tirion's estimate. 35 heartbeats (`npm run verify`).
 
-The scheduled pull-the-plug: at 12:54:05Z the supervisor sent `kill -9` (exit 137). It restarted the crew at 12:54:20Z (15 s later), which took over the stale lock and went on releasing.
+The scheduled pull-the-plug: at 18:24 IST (12:54:05Z) the supervisor sent `kill -9` (exit 137, [`supervisor.log`](runs/6h-run-2026-12-21/supervisor.log)). The kill landed between releases: v2.0.0 had shipped at 12:34:16Z and the crew was waiting for its next cycle ([`night-shift.log` line 101](runs/6h-run-2026-12-21/night-shift.log)). The supervisor restarted the crew at 12:54:20Z (15 s later); it took over the stale lock and went on releasing. This proves restart and resume of the loop. It does not prove recovery mid-release. That proof is the fault-injection runs: [the 22 Dec run on the real fork](#fault-injection-on-the-real-fork-22-dec-2026) and the [dry run's crashes after merge and after tag](#measured-in-the-dry-run).
 
 Logs: [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/). A raw terminal recording of the live Tirion session that wrote this section: [`docs/recordings/2026-12-22-tirion-readme-6h-run.cast`](docs/recordings/2026-12-22-tirion-readme-6h-run.cast) (asciicast v2).
 
 What went wrong:
 
-- The kill landed between cycles, while the crew was idle, not mid-release. Kills mid-release (after merge, after tag) were tested in the dry run above.
+- The kill landed between releases, while the crew waited for its next cycle, not mid-release. Kills mid-release were tested with fault injection: on the real fork on 22 Dec (after merge) and in the dry run (after merge, after tag). See [Pull the plug](#pull-the-plug).
 - The last cycle took 55 min (15:00Z to 15:55Z) instead of about 1.5 min: two GitHub calls timed out after 60 s (15:17Z, 15:40Z) and were retried; heartbeats, due every 10 min, had gaps of up to 17 min. The laptop was likely asleep or offline for part of that.
 - PR #51, a bogus v2.0.0 release PR from an aborted start at 09:11Z on history that was later rewound, is still merged on the fork; its draft release was deleted by hand. Two bugs caused it (rows 10 and 11 below).
+
+## Check it yourself
+
+No keys, no network.
+
+**`npm run verify`** ([`scripts/verify.ts`](scripts/verify.ts)) re-reads the published run logs and checks the claims this README makes about them: the unattended span, heartbeats, each kill and restart, no duplicate PR, tag or release, the SonarQube gate and tests before every merge, code over label, and that the brief agrees with the events. It prints one `PASS|FAIL|SKIP` line per check and exits 1 on any failure. Its output on 22 Dec 2026 (exit 0):
+
+```
+SKIP  dry-run-2026-12-20  folder  dry run, hand-driven: run `npm run verify -- runs/dry-run-2026-12-20` to check it
+PASS  6h-run-2026-12-21  unattended-span  2026-12-21T09:29:06Z to 2026-12-21T15:55:30Z, 6 h 26 min; longest stretch with no human action 6 h 26 min from 2026-12-21T09:29:06Z (0 human action(s); human action = a start the supervisor did not make, or SIGINT/SIGTERM)
+PASS  6h-run-2026-12-21  heartbeats  35 heartbeat(s); largest gap between consecutive events 17 min 27 s (2026-12-21T15:00:16Z to 2026-12-21T15:17:44Z)
+PASS  6h-run-2026-12-21  pull-the-plug  1 kill(s): 2026-12-21T12:54:05Z exit 137 (scheduled kill -9): restarted 2026-12-21T12:54:20Z, 15 s later, crew logged "process started" at 2026-12-21T12:54:21Z
+PASS  6h-run-2026-12-21  no-duplicates  6 version(s), 6 PR(s) (#76 #78 #80 #83 #92 #95), 6 tag(s), 6 release(s): at most one PR, tag and release per version, no PR on two versions
+PASS  6h-run-2026-12-21  gates-before-merge  6 shipped, each with SonarQube gate OK and tests passing before its merge step (6 run folder proof(s) agree): v1.5.5 proof at 2026-12-21T09:30:27.718Z, merge step 14 ms later; v1.5.6 proof at 2026-12-21T10:31:39.038Z, merge step 12 ms later; v1.6.0 proof at 2026-12-21T11:32:53.588Z, merge step 13 ms later; v2.0.0 proof at 2026-12-21T12:34:09.901Z, merge step 14 ms later; v2.1.0 proof at 2026-12-21T13:55:36.913Z, merge step 15 ms later; v2.1.1 proof at 2026-12-21T15:34:11.566Z, merge step 14 ms later
+PASS  6h-run-2026-12-21  code-over-label  2 of 6 planned release(s) overruled the label: v2.0.0 (labels said fix, planned breaking; #81 labelled fix, code breaking: removed encodeQueryItem; added encodeQueryEntry), v2.1.0 (labels said fix, planned feature; #91 labelled fix, code feature: added ParsedPath)
+PASS  6h-run-2026-12-21  brief-agrees  6 version(s) shipped in the events, all under Shipping: v1.5.5, v1.5.6, v1.6.0, v2.0.0, v2.1.0, v2.1.1
+PASS  fault-injection-2026-12-22  unattended-span  2026-12-22T15:51:49Z to 2026-12-22T15:53:43Z, 1 min 54 s; longest stretch with no human action 1 min 50 s from 2026-12-22T15:51:49Z (2 human action(s); no supervisor.log: every process start and SIGINT/SIGTERM counts as a human action)
+PASS  fault-injection-2026-12-22  heartbeats  0 heartbeat(s); largest gap between consecutive events 1 min 5 s (2026-12-22T15:52:26Z to 2026-12-22T15:53:31Z)
+PASS  fault-injection-2026-12-22  pull-the-plug  effect merge: SIGKILL after the remote merge at 2026-12-22T15:53:36Z during v2.1.2 (shipper.merge_tag_release); restarted 3 s later, resumed v2.1.2 at step 7 of 8 (shipper.merge_tag_release); final count PASS in transcript-plug-check.txt: release PRs 1, tags 1, releases 1; earlier: FAIL in transcript-plug-after-merge.txt (release PRs 2, tags 1, releases 1)
+PASS  fault-injection-2026-12-22  no-duplicates  1 version(s), 1 PR(s) (#102), 1 tag(s), 1 release(s): at most one PR, tag and release per version, no PR on two versions
+PASS  fault-injection-2026-12-22  gates-before-merge  1 shipped, each with SonarQube gate OK and tests passing before its merge step (1 run folder proof(s) agree): v2.1.2 proof at 2026-12-22T15:53:31.688Z, merge step 16 ms later
+PASS  fault-injection-2026-12-22  code-over-label  0 of 1 planned release(s) overruled the label
+PASS  fault-injection-2026-12-22  brief-agrees  1 version(s) shipped in the events, all under Shipping: v2.1.2; also listed: v2.1.1 (shipped in an earlier run; dry-run-2026-12-20 shipped it at 2026-12-20T16:24:48Z, 6h-run-2026-12-21 shipped it at 2026-12-21T15:55:30Z, base tag of this folder's v2.1.2 plan)
+```
+
+`npm run verify -- runs/<name>` checks one folder, dry runs included.
+
+**`npm run drill`** ([`scripts/drill.ts`](scripts/drill.ts), cases in [`src/drill/cases.ts`](src/drill/cases.ts)) runs 23 cases through the same API extraction, comparison and classification Scout uses. 14 of them are traps: a tool that trusts the PR label would get them wrong. It prints one line per case, saves `reports/drill.json`, and exits 1 on any wrong bump. Its summary line:
+
+```
+23/23 cases correct; a label-trusting tool would have got 14 wrong
+```
+
+A drill case found a real bug in the API diff: removing a union member could pass as non-breaking (bug 12 below).
+
+**`npm run report -- runs/<name>`** ([`scripts/report.ts`](scripts/report.ts)) writes the morning report in five formats from one run folder into `runs/<name>/report/`. Nothing is sent. For the 6-hour run: [`dashboard.html`](runs/6h-run-2026-12-21/report/dashboard.html), [`slack.json`](runs/6h-run-2026-12-21/report/slack.json), [`discord.md`](runs/6h-run-2026-12-21/report/discord.md), [`digest.eml`](runs/6h-run-2026-12-21/report/digest.eml), [`voice-note.txt`](runs/6h-run-2026-12-21/report/voice-note.txt). With `--publish` it also copies the dashboard to [`docs/morning-brief.html`](docs/morning-brief.html).
+
+**Optional delivery.** Set `MORNING_WEBHOOK_URL` and the crew POSTs the morning brief to it: Slack, Discord, or any other webhook ([`src/brief/deliver.ts`](src/brief/deliver.ts)). It is sent once per brief. The ledger records the delivery before the POST, so a restart never sends it twice. The URL is a secret and is never logged. A failed delivery does not fail the release.
 
 ## Architecture
 
@@ -99,7 +148,7 @@ scripts/pull-the-plug.sh        # kill -9 after a random 20-120 s
 scripts/pull-the-plug.sh 45     # ... after 45 s
 ```
 
-What `runs/night-shift.log` showed in the dry run after a SIGKILL right after the merge (v2.1.1):
+What [`runs/dry-run-2026-12-20/night-shift.log`](runs/dry-run-2026-12-20/night-shift.log) (lines 193-198) showed in the dry run after a SIGKILL right after the merge (v2.1.1):
 
 ```
 2026-12-20 16:24:40  system  fault injection: SIGKILL after remote merge, before the ledger write
@@ -123,6 +172,18 @@ Finished steps are not run again: the Omega workflow resumes from its last check
 
 `scripts/pull-the-plug.sh` ends by asking GitHub (via `gh`) how many release PRs, tags and releases exist for the version, and fails unless it is exactly one of each. A release PR counts the way the crew counts it: open, or merged with its merge commit still on the default branch; PRs closed without merging or merged into a rewritten history are listed as ignored. `scripts/pull-the-plug.sh --check` only re-runs this count for the ledger's latest release, without starting or killing anything.
 
+### Fault injection on the real fork (22 Dec 2026)
+
+This is the mid-release proof. On 22 Dec 2026, 21:21-21:23 IST (15:51:49Z-15:53:43Z), `scripts/pull-the-plug.sh --after merge` ran the crew against the real fork with real GitHub, SonarQube Cloud and Tirion. Files: [`runs/fault-injection-2026-12-22/`](runs/fault-injection-2026-12-22/).
+
+- Scout planned v2.1.2 from 6 merged PRs (#96-#101, one fix). Tirion wrote the changelog (session `sess_010530c0d614761d`). Shipper opened release PR #102.
+- Prover: SonarQube gate OK and tests pass at 15:53:31Z. GitHub merged #102 at 15:53:35Z.
+- At 15:53:36Z the crew sent itself SIGKILL, after the merge and before the ledger write ([`night-shift.log` line 19](runs/fault-injection-2026-12-22/night-shift.log)).
+- The restart took over the stale lock at 15:53:39Z and "resumed v2.1.2 at step 7 of 8 (shipper.merge_tag_release)". It found the merge on GitHub, tagged and created the draft release, and shipped at 15:53:43Z.
+- GitHub afterwards: 1 release PR, 1 tag, 1 draft release.
+
+The script first printed `FAIL` with "release PRs 2" ([`transcript-plug-after-merge.txt`, line 55](runs/fault-injection-2026-12-22/transcript-plug-after-merge.txt)). The script was wrong, not the crew. It counted every PR with head `release/v2.1.2`, including #50, merged on 20 Dec into history that was rewritten before this run. The crew had already ignored #50 ("ignoring merged PR #50: its merge commit is no longer on main", [`night-shift.log` line 14](runs/fault-injection-2026-12-22/night-shift.log)). Tirion fixed the script to count the way the crew does and added `--check` (bug 13 below). `scripts/pull-the-plug.sh --check` then printed `PASS` and listed #50 as ignored ([`transcript-plug-check.txt`, lines 9-14](runs/fault-injection-2026-12-22/transcript-plug-check.txt)).
+
 ### Measured in the dry run
 
 | Kill | Where | Restart | GitHub afterwards (PR / tag / release) |
@@ -130,8 +191,8 @@ Finished steps are not run again: the Omega workflow resumes from its last check
 | `kill -9` | v2.1.0, during Tirion's changelog (step 3) | took over the stale lock, resumed at step 3 | 1 / 1 / 1 |
 | `kill -9` | v2.1.0, during Prover (step 6) | took over the stale lock, resumed at step 6 | 1 / 1 / 1 |
 | `kill -9` | v2.1.0, 2 s into merge/tag/release (step 7) | took over the stale lock, resumed at step 7 | 1 / 1 / 1 |
-| SIGKILL (fault injection) | v2.1.1, after GitHub confirmed the merge, before the ledger write | adopted the merge: PASS | 1 / 1 / 1 |
-| SIGKILL (fault injection) | v2.1.2, right after the tag was created | PASS | 1 / 1 / 1 |
+| SIGKILL (fault injection) | v2.1.1, after GitHub confirmed the merge, before the ledger write ([log lines 193-197](runs/dry-run-2026-12-20/night-shift.log)) | adopted the merge: PASS | 1 / 1 / 1 |
+| SIGKILL (fault injection) | v2.1.2, right after the tag was created ([log lines 222-226](runs/dry-run-2026-12-20/night-shift.log)) | PASS | 1 / 1 / 1 |
 | unplanned | laptop slept mid-run; a git call hung 2 h 44 min | `kill -9` + restart resumed at step 6 and reused release PR #28 | 1 PR |
 
 Across the dry run: 18 process starts, 6 stale-lock takeovers after `kill -9` / SIGKILL, 0 duplicated PRs, tags or releases. The hang is bug 4 below.
@@ -158,7 +219,7 @@ MAX_CYCLES=1 npm start                                                          
 
 ## Found in a real run, fixed by Tirion
 
-The dry run and the start of the 6-hour run found eleven bugs. Each fix was written by a Tirion session named in its commit message.
+The dry run, the start of the 6-hour run, the drill and the fault-injection run found thirteen bugs. Each fix was written by a Tirion session named in its commit message.
 
 | # | Symptom | Fix | Commit (session) |
 |---|---|---|---|
@@ -173,6 +234,8 @@ The dry run and the start of the 6-hour run found eleven bugs. Each fix was writ
 | 9 | SonarQube turned the gate red (S7727, S1529) after bug 2's fix | issues fixed | `95a8696` (sess_86d4ad7c2e861a8f) |
 | 10 | After the fork was rewound, merged release PRs from rewritten history could be adopted again | merged PRs whose merge commit is not on main are ignored | `906a2da` (sess_f8fb9c7bcd956bfa) |
 | 11 | After the rewind the feeder reused old branch names, so nothing new merged, and Scout counted 49 old PRs and planned a bogus v2.0.0 (PR #51) | Scout counts only PRs whose merge commit is in baseTag..main; feeder branches are namespaced per reset | `64661df` (sess_494195076b99968d) |
+| 12 | Found by the drill (`npm run drill`, the case with a union member removed from an exported type): the API type check assigned both directions to declared variables, and an assignment narrows a union, so removing a union member could pass as non-breaking | two initialized consts per direction | `6bd7373` (sess_7bfb8f70c62d0016) |
+| 13 | Found by the fault-injection run on 22 Dec: `scripts/pull-the-plug.sh` counted every PR with head `release/v2.1.2`, including #50 from the fork's history before the 21 Dec reset, and printed FAIL (2 release PRs), although the crew had correctly ignored #50 | count the way the crew does (open, or merged with the merge commit on main); add `--check` | `ac22f56` (sess_8410764718f89c1f) |
 
 ## How to run
 
@@ -227,11 +290,10 @@ Building Ship Night itself:
 
 | | |
 |---|---|
-| Tirion runs that wrote the code | 14 (13 sessions, one resumed): stages 1-3 and every fix; commits name the session |
-| Tirion usage for building | 33.0 M input tokens, 0.53 M output tokens; $27.51 by Tirion's own estimate (run on a Claude plan via the `claude_code` provider) |
-| SonarQube Cloud, project `Thirumurugan-12_ship-night`, main at `1e14a5a` | quality gate passed; 9,157 lines of code; 0 bugs, 0 vulnerabilities, 0 security hotspots, 0 code smells; 0.0% duplication; A ratings |
-| Gate failures during the build | 3 (S2871 critical bug; then 12 issues; then S7727/S1529), each fixed by Tirion before the next feature |
-| Tests | 303 (vitest), about 92% line coverage locally (coverage is not uploaded to SonarQube) |
+| Tirion sessions that wrote the code | 23, each named in a commit message (stages 1-3, every fix, and this docs pass). Count: `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` |
+| SonarQube Cloud, project `Thirumurugan-12_ship-night`, analysis of `65aefc5` (2026-12-22T16:21:40Z) | quality gate OK; 20,377 lines of code; 0 bugs, 0 vulnerabilities, 0 code smells, 0 security hotspots; 2.8% duplication; reliability, security and maintainability ratings A |
+| SonarQube issues on tonight's code | the analysis of `6c665f5` reported 11 issues (rule S8786, regexes with super-linear backtracking; the gate stayed OK). Tirion fixed all 11 in `65aefc5` (sess_8d4fc197e4416811), with no suppressions; the next analysis shows 0 issues. Earlier, S7727/S1529 turned the gate red (bug 9) |
+| Tests | 497 passing in 33 files (vitest, `npm test`); coverage 95.16% lines, 90.44% branches, 97.55% functions |
 
 ## The feeder (disclosure)
 
