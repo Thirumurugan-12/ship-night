@@ -4,6 +4,8 @@ An overnight release crew built on Omega. It reads the PRs merged since the last
 
 Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) with Tirion, Omega and SonarQube Cloud.
 
+**Demo video (2 min):** https://youtu.be/xl85GnjTTvU · **SonarQube Cloud:** [Thirumurugan-12_ship-night](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) · **6-hour run log:** [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/)
+
 ## The problem
 
 Release tools trust the label. If a PR that removes a public function is tagged `fix:`, semantic-release, release-please and changesets all ship it as a patch, and every user on `^1.4` breaks the next morning.
