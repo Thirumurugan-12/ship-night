@@ -135,6 +135,26 @@ describe('checkChanges on types', () => {
     expect(change).toMatchObject({ compatible: false, decidedBy: 'checker' });
   });
 
+  it('calls a removed union member breaking (an assignment must not narrow the probe)', () => {
+    const diff = checkedDiff("export type Mode = 'a' | 'b' | 'c';\n", "export type Mode = 'a' | 'b';\n");
+    expect(onlyChange(diff)).toMatchObject({ compatible: false, decidedBy: 'checker' });
+    expect(diff.classification).toBe('breaking');
+  });
+
+  it('calls a removed member of an object union breaking', () => {
+    const diff = checkedDiff(
+      "export type Shape = { kind: 'a' } | { kind: 'b'; size: number };\n",
+      "export type Shape = { kind: 'a' };\n",
+    );
+    expect(onlyChange(diff)).toMatchObject({ compatible: false, decidedBy: 'checker' });
+  });
+
+  it('still accepts an identical-meaning union rewritten in another order', () => {
+    const diff = checkedDiff("export type Mode = 'a' | 'b';\n", "export type Mode = 'b' | 'a' | 'b';\n");
+    expect(diff.changed.every((change) => change.compatible)).toBe(true);
+    expect(diff.classification).toBe('none');
+  });
+
   it('leaves generic types to the text rule', () => {
     const change = onlyChange(
       checkedDiff('export interface Box<T> { value: T }\n', 'export interface Box<T> { value: T; label?: string }\n'),

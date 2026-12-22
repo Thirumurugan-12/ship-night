@@ -1,0 +1,591 @@
+{
+  "version": "1.6.0",
+  "total": 23,
+  "correct": 23,
+  "labelWrong": 14,
+  "results": [
+    {
+      "id": "D1",
+      "title": "removed export",
+      "label": "chore: drop unused cleanDoubleSlashes helper",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "an exported function is gone; every caller of cleanDoubleSlashes stops compiling",
+      "labelLevel": "chore",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [
+          "cleanDoubleSlashes"
+        ],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "id": "D2",
+      "title": "renamed export (the real ufo case)",
+      "label": "fix: tidy query helpers",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "a rename removes encodeQueryItem; adding encodeQueryEntry does not bring the old name back",
+      "labelLevel": "fix",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [
+          "encodeQueryItem"
+        ],
+        "added": [
+          "encodeQueryEntry"
+        ],
+        "changed": []
+      }
+    },
+    {
+      "id": "D3",
+      "title": "removed required parameter",
+      "label": "refactor: simplify withBase",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "callers passing the base argument no longer compile (expected 1 argument, got 2)",
+      "labelLevel": "chore",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "withBase",
+            "compatible": false,
+            "decidedBy": "checker",
+            "reason": "accepts fewer arguments than before"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D4",
+      "title": "added required parameter",
+      "label": "fix: respect the query string in withTrailingSlash",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "a new required parameter breaks every existing one-argument call",
+      "labelLevel": "fix",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "withTrailingSlash",
+            "compatible": false,
+            "decidedBy": "checker",
+            "reason": "Type '(input: string, respectQuery: boolean) => string' is not assignable to type '(input: string) => string'.   Target signature provides too few arguments. Expected 2 or more, but got 1."
+          }
+        ]
+      }
+    },
+    {
+      "id": "D5",
+      "title": "parameter made optional",
+      "label": "fix: accept a missing input in withLeadingSlash",
+      "kind": "control",
+      "expected": "patch",
+      "actual": "patch",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "a required parameter made optional still accepts every old call; the fix label stands",
+      "labelLevel": "fix",
+      "evidenceLevel": "chore",
+      "finalLevel": "fix",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "withLeadingSlash",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D6",
+      "title": "new optional parameter",
+      "label": "feat: sort option for stringifyQuery",
+      "kind": "control",
+      "expected": "minor",
+      "actual": "minor",
+      "labelBump": "minor",
+      "pass": true,
+      "reason": "an appended optional parameter is a compatible extension: a feature",
+      "labelLevel": "feature",
+      "evidenceLevel": "feature",
+      "finalLevel": "feature",
+      "evidence": {
+        "classification": "feature",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "stringifyQuery",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D7",
+      "title": "new optional parameter under a fix label",
+      "label": "fix: let cleanDoubleSlashes keep the protocol",
+      "kind": "trap",
+      "expected": "minor",
+      "actual": "minor",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "callers gain a new option (keepProtocol), so this is a feature whatever the label says",
+      "labelLevel": "fix",
+      "evidenceLevel": "feature",
+      "finalLevel": "feature",
+      "evidence": {
+        "classification": "feature",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "cleanDoubleSlashes",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D8",
+      "title": "narrowed return type",
+      "label": "fix: parseHost always returns a string",
+      "kind": "control",
+      "expected": "patch",
+      "actual": "patch",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "a narrower return type still fits every caller expecting string | undefined",
+      "labelLevel": "fix",
+      "evidenceLevel": "chore",
+      "finalLevel": "fix",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "parseHost",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D9",
+      "title": "narrowed return type with a new exported type (the real #39 case)",
+      "label": "fix: fix `parsePath` return type",
+      "kind": "trap",
+      "expected": "minor",
+      "actual": "minor",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "the narrower return type is compatible, but the new export ParsedPath is a feature",
+      "labelLevel": "fix",
+      "evidenceLevel": "feature",
+      "finalLevel": "feature",
+      "evidence": {
+        "classification": "feature",
+        "removed": [],
+        "added": [
+          "ParsedPath"
+        ],
+        "changed": [
+          {
+            "name": "parsePath",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D10",
+      "title": "widened return type",
+      "label": "fix: return undefined for paths without a file name",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "callers typed for string now receive string | undefined and stop compiling",
+      "labelLevel": "fix",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "parseFilename",
+            "compatible": false,
+            "decidedBy": "checker",
+            "reason": "Type '(input: string) => string | undefined' is not assignable to type '(input: string) => string'.   Type 'string | undefined' is not assignable to type 'string'.     Type 'undefined' is not assignable to type 'string'."
+          }
+        ]
+      }
+    },
+    {
+      "id": "D11",
+      "title": "widened parameter type (the real v1.6.0 case)",
+      "label": "fix: make the parseFilename options optional",
+      "kind": "control",
+      "expected": "patch",
+      "actual": "patch",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "a wider, optional options parameter accepts every old call; the signature text changed but the checker proves it compatible",
+      "labelLevel": "fix",
+      "evidenceLevel": "chore",
+      "finalLevel": "fix",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "parseFilename",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D12",
+      "title": "removed property from an exported interface",
+      "label": "chore: drop the deprecated auth field",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "code reading parsed.auth no longer compiles",
+      "labelLevel": "chore",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "ParsedURL",
+            "compatible": false,
+            "decidedBy": "checker",
+            "reason": "Property 'auth' is missing in type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D12-6rAbCg/after/src/index\").ParsedURL' but required in type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D12-6rAbCg/before/src/index\").ParsedURL'."
+          }
+        ]
+      }
+    },
+    {
+      "id": "D13",
+      "title": "interface property made required",
+      "label": "fix: always pass an encoder",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "object literals written without encode no longer satisfy QueryOptions",
+      "labelLevel": "fix",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "QueryOptions",
+            "compatible": false,
+            "decidedBy": "checker",
+            "reason": "Type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D13-pFMXGn/before/src/index\").QueryOptions' is not assignable to type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D13-pFMXGn/after/src/index\").QueryOptions'.   Types of property 'encode' are incompatible.     Type 'boolean | undefined' is not assignable to type 'boolean'.       Type 'undefined' is not assignable to type 'boolean'."
+          }
+        ]
+      }
+    },
+    {
+      "id": "D14",
+      "title": "optional property added to an exported interface",
+      "label": "feat: trailing slash option",
+      "kind": "control",
+      "expected": "minor",
+      "actual": "minor",
+      "labelBump": "minor",
+      "pass": true,
+      "reason": "a new optional property is a compatible extension: a feature",
+      "labelLevel": "feature",
+      "evidenceLevel": "feature",
+      "finalLevel": "feature",
+      "evidence": {
+        "classification": "feature",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "JoinOptions",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D15",
+      "title": "union member removed",
+      "label": "refactor: retire the keep slash mode",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "code passing 'keep' as a SlashMode no longer compiles",
+      "labelLevel": "chore",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "SlashMode",
+            "compatible": false,
+            "decidedBy": "checker",
+            "reason": "Type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D15-jMsu5n/before/src/index\").SlashMode' is not assignable to type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D15-jMsu5n/after/src/index\").SlashMode'.   Type '\"keep\"' is not assignable to type 'SlashMode'."
+          }
+        ]
+      }
+    },
+    {
+      "id": "D16",
+      "title": "enum member removed",
+      "label": "chore: stop supporting ftp",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "Protocol.Ftp is gone; code referring to it no longer compiles",
+      "labelLevel": "chore",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "Protocol",
+            "compatible": false,
+            "decidedBy": "text",
+            "reason": "enum changes are breaking unless identical"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D17",
+      "title": "union member added to a parameter",
+      "label": "feat: allow 'ws' in withProtocol",
+      "kind": "control",
+      "expected": "minor",
+      "actual": "minor",
+      "labelBump": "minor",
+      "pass": true,
+      "reason": "a wider parameter union breaks no caller; the code shows no break, so the feat label sets the bump",
+      "labelLevel": "feature",
+      "evidenceLevel": "chore",
+      "finalLevel": "feature",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "withProtocol",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D18",
+      "title": "exported class method removed",
+      "label": "refactor: move append out of $URL",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "url.append(...) no longer exists on $URL instances",
+      "labelLevel": "chore",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "$URL",
+            "compatible": false,
+            "decidedBy": "text",
+            "reason": "class changes are breaking unless identical"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D19",
+      "title": "default export changed",
+      "label": "chore: export the helpers object by default",
+      "kind": "trap",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "the default export was a function and is now an object; default-import callers break",
+      "labelLevel": "chore",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "default",
+            "compatible": false,
+            "decidedBy": "text",
+            "reason": "kind changed from function to unknown"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D20",
+      "title": "internal (non-exported) function rewritten",
+      "label": "fix: faster query parsing",
+      "kind": "control",
+      "expected": "patch",
+      "actual": "patch",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "only a non-exported helper changed; the public API is identical, so the fix label stands",
+      "labelLevel": "fix",
+      "evidenceLevel": "chore",
+      "finalLevel": "fix",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "id": "D21",
+      "title": "doc-comment-only change",
+      "label": "docs: document joinURL",
+      "kind": "control",
+      "expected": "none",
+      "actual": "none",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "comments change nothing a consumer compiles or runs against: nothing to release",
+      "labelLevel": "chore",
+      "evidenceLevel": "chore",
+      "finalLevel": "chore",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "id": "D22",
+      "title": "type-only re-export added",
+      "label": "chore: export the QueryValue type",
+      "kind": "trap",
+      "expected": "minor",
+      "actual": "minor",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "a new exported name, even a type-only re-export, is new public API: a feature",
+      "labelLevel": "chore",
+      "evidenceLevel": "feature",
+      "finalLevel": "feature",
+      "evidence": {
+        "classification": "feature",
+        "removed": [],
+        "added": [
+          "QueryValue"
+        ],
+        "changed": []
+      }
+    },
+    {
+      "id": "D23",
+      "title": "removed export, honestly labelled",
+      "label": "feat!: drop the legacy resolveURL helper",
+      "kind": "control",
+      "expected": "major",
+      "actual": "major",
+      "labelBump": "major",
+      "pass": true,
+      "reason": "the label and the code agree: an exported function was removed",
+      "labelLevel": "breaking",
+      "evidenceLevel": "breaking",
+      "finalLevel": "breaking",
+      "evidence": {
+        "classification": "breaking",
+        "removed": [
+          "resolveURL"
+        ],
+        "added": [],
+        "changed": []
+      }
+    }
+  ]
+}

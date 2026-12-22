@@ -83,7 +83,9 @@ function statement(probe: Probe, index: number): string {
   if (probe.mode === 'value') {
     return `const _v${index}: typeof B.${name} = A.${name};`;
   }
-  return `declare let _a${index}: A.${name}; declare let _b${index}: B.${name}; _b${index} = _a${index}; _a${index} = _b${index};`;
+  // Two initialized consts rather than `_b = _a; _a = _b;`: an assignment narrows a union-typed
+  // variable, which would let the second direction pass when a union member was removed.
+  return `declare const _a${index}: A.${name}; declare const _b${index}: B.${name}; const _ab${index}: B.${name} = _a${index}; const _ba${index}: A.${name} = _b${index};`;
 }
 
 function probeSource(beforeEntry: string, afterEntry: string, probes: readonly Probe[]): string {
