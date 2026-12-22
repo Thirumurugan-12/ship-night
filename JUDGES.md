@@ -11,7 +11,7 @@ Every claim below links to the file that shows it. Commands run offline unless m
 | Built on Omega | [`src/crew.ts`](src/crew.ts), [`src/agents/`](src/agents/) | One Omega workflow, one `toolStep` per release step. See [README: Architecture](README.md#architecture). |
 | 6-hour run log | [`runs/6h-run-2026-12-21/night-shift.log`](runs/6h-run-2026-12-21/night-shift.log), [`supervisor.log`](runs/6h-run-2026-12-21/supervisor.log) | `npm run verify`: `unattended-span` prints 6 h 26 min with 0 human actions. |
 | Pull-the-plug | [`runs/fault-injection-2026-12-22/`](runs/fault-injection-2026-12-22/), [`scripts/pull-the-plug.sh`](scripts/pull-the-plug.sh) | `npm run verify`: the `pull-the-plug` lines for both runs. See [README: Pull the plug](README.md#pull-the-plug). |
-| Demo video | https://youtu.be/xl85GnjTTvU | Watch it (network). |
+| Demo video | https://youtu.be/MvXI1BlyOdE | Watch it (network). |
 | Feedback form submitted with the entry | not in this repository | Part of the hackathon submission, not a file here. |
 
 ## Sonar: Tirion built it

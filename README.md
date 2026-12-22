@@ -4,7 +4,7 @@ An overnight release crew built on Omega. It reads the PRs merged since the last
 
 Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) with Tirion, Omega and SonarQube Cloud.
 
-**Demo video (2 min):** https://youtu.be/xl85GnjTTvU · **SonarQube Cloud:** [Thirumurugan-12_ship-night](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) · **6-hour run log:** [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/) · **Morning brief (HTML):** [preview](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html) · **For judges:** [JUDGES.md](JUDGES.md)
+**Demo video (2 min):** https://youtu.be/MvXI1BlyOdE · **SonarQube Cloud:** [Thirumurugan-12_ship-night](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) · **6-hour run log:** [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/) · **Morning brief (HTML):** [preview](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html) · **For judges:** [JUDGES.md](JUDGES.md)
 
 [![Screenshot of the morning brief dashboard for the 6-hour run (docs/morning-brief.html)](docs/images/morning-brief.png)](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html)
 
