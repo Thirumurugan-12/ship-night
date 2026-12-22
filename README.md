@@ -121,7 +121,7 @@ Finished steps are not run again: the Omega workflow resumes from its last check
 | create tag | tag exists? on the merge commit? | skip if same; refuse and report if not |
 | create draft release | release for the tag exists (drafts included)? | reuse |
 
-`scripts/pull-the-plug.sh` ends by asking GitHub (via `gh`) how many release PRs, tags and releases exist for the version, and fails unless it is exactly one of each.
+`scripts/pull-the-plug.sh` ends by asking GitHub (via `gh`) how many release PRs, tags and releases exist for the version, and fails unless it is exactly one of each. A release PR counts the way the crew counts it: open, or merged with its merge commit still on the default branch; PRs closed without merging or merged into a rewritten history are listed as ignored. `scripts/pull-the-plug.sh --check` only re-runs this count for the ledger's latest release, without starting or killing anything.
 
 ### Measured in the dry run
 

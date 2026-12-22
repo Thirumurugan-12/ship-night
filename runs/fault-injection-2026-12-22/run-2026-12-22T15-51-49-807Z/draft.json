@@ -1,0 +1,10 @@
+{
+  "version": "2.1.2",
+  "branch": "release/v2.1.2",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.1.2",
+  "commitSha": "293efcb9c80c96d7c861e03b101d57e416a9448e",
+  "tirion": {
+    "sessionId": "sess_010530c0d614761d",
+    "summary": "Release v2.1.2 is prepared in the two permitted files.\n\n- **CHANGELOG.md:** Added a `## v2.1.2` section above v2.1.1, with the compare link and these groups:\n  - **🩹 Fixes:** #101 (withoutBase leading-slash collapse)\n  - **🏡 Chore:** #96, #97, #98, #99, #100, each linked to its PR\n  - No \"⚠️ Breaking Changes\" or \"🚀 Enhancements\" group, because none of the classified PRs fall into them. Older sections are unchanged.\n- **package.json:** `\"version\"` changed from `\"2.1.1\"` to `\"2.1.2\"`. Nothing else in the file changed. The version check printed `2.1.2`.\n\nAssumptions:\n- I wrote the bullet text from the PR titles, adding bold scopes and capitalizing the first word to match the existing style (for example, \"**deps:** Update pnpm to v10.33.2 (#315)\").\n- I did not run lint or tests. Only Markdown and a version string changed, and the task said not to install packages or run git commands."
+  }
+}

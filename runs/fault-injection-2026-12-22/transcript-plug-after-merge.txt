@@ -1,0 +1,56 @@
+$ scripts/pull-the-plug.sh --after merge
+Error: ERR_PNPM_NO_LOCKFILE
+
+  × installing dependencies
+  ╰─▶ Headless installation requires a pnpm-lock.yaml file, but none was found. Run `pnpm install` without --frozen-lockfile to create one.
+
+pull-the-plug: npm start with SHIP_NIGHT_CRASH_AFTER=merge; it kills itself after the remote merge, before the ledger write
+scripts/pull-the-plug.sh: line 78: 43656 Killed: 9               SHIP_NIGHT_FAULT_INJECTION=1 SHIP_NIGHT_CRASH_AFTER="$after" MAX_CYCLES=1 npm start > "$out" 2>&1
+pull-the-plug: the crew died as planned (exit 137); its lock is left behind in runs/.lock
+
+--- last log lines before the plug was pulled ---
+2026-12-22 15:51:57  drafter  drafter.changelog  3 of 8 started
+2026-12-22 15:52:18  tirion  drafter.changelog  finished (session sess_010530c0d614761d): Release v2.1.2 is prepared in the two permitted files.
+2026-12-22 15:52:18  drafter  drafter.changelog  3 of 8 done: changelog and bump committed as 293efcb9c80c; Tirion wrote it (session sess_010530c0d614761d)
+2026-12-22 15:52:18  drafter  drafter.push  4 of 8 started
+2026-12-22 15:52:22  drafter  drafter.push  4 of 8 done: pushed release/v2.1.2 at 293efcb9c80c
+2026-12-22 15:52:22  shipper  shipper.open_pr  5 of 8 started
+2026-12-22 15:52:24  shipper  ignoring merged PR #50: its merge commit is no longer on main (history was rewritten)
+2026-12-22 15:52:26  shipper  shipper.open_pr  5 of 8 done: release PR #102 https://github.com/Thirumurugan-12/ufo/pull/102
+2026-12-22 15:52:26  prover  prover.verify  6 of 8 started
+2026-12-22 15:53:31  prover  prover.verify  6 of 8 done: pass: quality gate OK and tests pass after 0 repair round(s)
+2026-12-22 15:53:31  shipper  shipper.merge_tag_release  7 of 8 started
+2026-12-22 15:53:36  system  fault injection: SIGKILL after remote merge, before the ledger write
+
+pull-the-plug: npm start again (MAX_CYCLES=1, no fault injection), it resumes from the ledger and the Omega checkpoint
+
+> ship-night@0.1.0 prestart
+> npm run build
+
+
+> ship-night@0.1.0 build
+> tsc
+
+
+> ship-night@0.1.0 start
+> node --env-file-if-exists=.env dist/index.js
+
+(node:45094) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+--- log after the restart ---
+2026-12-22 15:51:49  system  process started
+2026-12-22 15:51:49  system  cycle 1 started
+2026-12-22 15:53:39  system  took over a stale lock from pid 43754 on Thirumurugans-MacBook-Pro.local (last heartbeat 2026-12-22T15:53:34.667Z)
+2026-12-22 15:53:39  system  process started
+2026-12-22 15:53:39  system  cycle 1 started
+2026-12-22 15:53:39  system  resumed v2.1.2 at step 7 of 8 (shipper.merge_tag_release)
+2026-12-22 15:53:43  system  cycle 1: v2.1.2 shipped
+2026-12-22 15:53:43  system  process stopping (max_cycles)
+
+--- Thirumurugan-12/ufo v2.1.2 (shipped) ---
+release PRs      2
+tags             1
+releases         1
+pull-the-plug: FAIL, unexpected counts (status shipped): see runs/night-shift.log
+[exit 1]

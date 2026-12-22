@@ -1,0 +1,16 @@
+
+> ship-night@0.1.0 prestart
+> npm run build
+
+
+> ship-night@0.1.0 build
+> tsc
+
+
+> ship-night@0.1.0 start
+> node --env-file-if-exists=.env dist/index.js
+
+ship-night: FAULT INJECTION ACTIVE (SHIP_NIGHT_FAULT_INJECTION=1): SIGKILL after the remote merge, before the ledger write, once per release (see state/crash-fired.json). For crash tests only.
+(node:43754) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ship-night: fault injection: SIGKILL after remote merge, before the ledger write

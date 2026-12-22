@@ -1,0 +1,44 @@
+{
+  "prNumber": 102,
+  "headSha": "293efcb9c80c96d7c861e03b101d57e416a9448e",
+  "gate": {
+    "status": "OK",
+    "conditions": [
+      {
+        "metricKey": "new_reliability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_maintainability_rating",
+        "status": "OK",
+        "actualValue": "1",
+        "errorThreshold": "1"
+      },
+      {
+        "metricKey": "new_security_hotspots_reviewed",
+        "status": "OK",
+        "actualValue": "100.0",
+        "errorThreshold": "100"
+      }
+    ]
+  },
+  "issuesBefore": [],
+  "issuesAfter": [],
+  "tests": {
+    "ok": true,
+    "command": "COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile && COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm vitest run",
+    "exitCode": 0,
+    "outputTail": "Lockfile is up to date, resolution step is skipped\nProgress: resolved 1, reused 0, downloaded 0, added 0\nPackages: +384\n++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++\n\n   ╭───────────────────────────────────────────────╮\n   │                                               │\n   │     Update available! 10.33.2 → 12.30.1.      │\n   │     Changelog: https://pnpm.io/v/12.30.1      │\n   │   To update, run: corepack use pnpm@12.30.1   │\n   │                                               │\n   ╰───────────────────────────────────────────────╯\n\nProgress: resolved 384, reused 384, downloaded 0, added 384, done\n\ndevDependencies:\n+ @types/node 25.6.0\n+ @vitest/coverage-v8 4.1.5\n+ automd 0.4.3\n+ changelogen 0.6.2\n+ eslint 10.2.1\n+ eslint-config-unjs 0.6.2\n+ jiti 2.6.1\n+ prettier 3.8.3\n+ typescript 6.0.3\n+ unbuild 3.6.1\n+ untyped 2.0.0\n+ vitest 4.1.5\n\n╭ Warning ───────────────────────────────────────────────────────────────────────────────────╮\n│                                                                                            │\n│   Ignored build scripts: @parcel/watcher@2.5.6, esbuild@0.25.12.                           │\n│   Run \"pnpm approve-builds\" to pick which dependencies should be allowed to run scripts.   │\n│                                                                                            │\n╰────────────────────────────────────────────────────────────────────────────────────────────╯\nDone in 990ms using pnpm v10.33.2\n\n RUN  v4.1.5 /Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.1.2\n\n\n Test Files  13 passed (13)\n      Tests  489 passed (489)\n   Start at  21:23:31\n   Duration  267ms (transform 507ms, setup 0ms, import 708ms, tests 60ms, environment 1ms)\n\n"
+  },
+  "rounds": [],
+  "verdict": "pass",
+  "reason": "quality gate OK and tests pass after 0 repair round(s)"
+}

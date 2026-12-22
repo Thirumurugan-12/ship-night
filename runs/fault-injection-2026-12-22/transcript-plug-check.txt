@@ -1,0 +1,15 @@
+$ scripts/pull-the-plug.sh --check
+Error: ERR_PNPM_NO_LOCKFILE
+
+  × installing dependencies
+  ╰─▶ Headless installation requires a pnpm-lock.yaml file, but none was found. Run `pnpm install` without --frozen-lockfile to create one.
+
+pull-the-plug: --check, nothing is started or killed; counting on GitHub only
+
+--- Thirumurugan-12/ufo v2.1.2 (shipped) ---
+release PRs      1
+tags             1
+releases         1
+ignored PR #50: merged 2026-12-20, its merge commit is no longer on main (history was rewritten before this run)
+pull-the-plug: PASS, one of each. kill -9 did not duplicate anything.
+[exit 0]
