@@ -35,9 +35,28 @@ Evidence you can check:
 
 ## The 6-hour unattended run
 
-<!-- filled in after the overnight run of 22-23 Dec: start/end, cycles, releases, restarts -->
+The crew ran unattended under a supervisor from 2026-12-21 09:29:04Z (14:59 IST) to 15:55:30Z (21:25 IST), 6 h 26 min, against the fork [Thirumurugan-12/ufo](https://github.com/Thirumurugan-12/ufo), with real GitHub, SonarQube Cloud and Tirion; the feeder merged the next replayed upstream change every hour.
 
-The log of that run will be in `runs/night-shift.log`.
+| Release | Why (Scout's evidence) | PR label said | Release PR |
+|---|---|---|---|
+| v1.5.5 | fix from #75 "fix(parseQuery): use object with null prototype" | fix | #76 |
+| v1.5.6 | fix from #77 "fix(parseFilename): use optional chaining" | fix | #78 |
+| v1.6.0 | feature from #79 "feat: add filterQuery utility" | feat | #80 |
+| v2.0.0 | breaking from #81 "fix: tidy query helpers" (planted by the feeder; removes `encodeQueryItem`, adds `encodeQueryEntry`) | fix: overruled by API evidence | #83 |
+| v2.1.0 | feature from #91 "fix: fix parsePath return type" (adds an export) | fix: overruled | #92 |
+| v2.1.1 | fix from #94 "fix(withBase, withoutBase): prevent false prefix matches" | fix | #95 |
+
+Measured: 7 cycles (6 releases, 1 "nothing to release"). GitHub holds exactly 6 release PRs and 6 draft releases from this run, no duplicates. 6 Tirion changelog runs, average 22.5 s, $1.28 in total by Tirion's estimate. 36 heartbeats.
+
+The scheduled pull-the-plug: at 12:54:05Z the supervisor sent `kill -9` (exit 137). It restarted the crew at 12:54:20Z (15 s later), which took over the stale lock and went on releasing.
+
+Logs: [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/). A raw terminal recording of the live Tirion session that wrote this section: [`docs/recordings/2026-12-22-tirion-readme-6h-run.cast`](docs/recordings/2026-12-22-tirion-readme-6h-run.cast) (asciicast v2).
+
+What went wrong:
+
+- The kill landed between cycles, while the crew was idle, not mid-release. Kills mid-release (after merge, after tag) were tested in the dry run above.
+- The last cycle took 55 min (15:00Z to 15:55Z) instead of about 1.5 min: two GitHub calls timed out after 60 s (15:17Z, 15:40Z) and were retried; heartbeats, due every 10 min, had gaps of up to 17 min. The laptop was likely asleep or offline for part of that.
+- PR #51, a bogus v2.0.0 release PR from an aborted start at 09:11Z on history that was later rewound, is still merged on the fork; its draft release was deleted by hand. Two bugs caused it (rows 10 and 11 below).
 
 ## Architecture
 
@@ -137,7 +156,7 @@ MAX_CYCLES=1 npm start                                                          
 
 ## Found in a real run, fixed by Tirion
 
-The dry run found nine bugs. Each fix was written by a Tirion session named in its commit message.
+The dry run and the start of the 6-hour run found eleven bugs. Each fix was written by a Tirion session named in its commit message.
 
 | # | Symptom | Fix | Commit (session) |
 |---|---|---|---|
@@ -150,6 +169,8 @@ The dry run found nine bugs. Each fix was written by a Tirion session named in i
 | 7 | SonarQube Cloud registered release PR #40 but never analysed it | a missed analysis is transient; the crew pushes one empty commit to re-trigger it (analysed within ~40 s) | `cac7e0e` (sess_03fab6a6bc8a9016) |
 | 8 | The crew's own release PR #28 appeared in the next changelog | crew release PRs are excluded | `cac7e0e` (sess_03fab6a6bc8a9016) |
 | 9 | SonarQube turned the gate red (S7727, S1529) after bug 2's fix | issues fixed | `95a8696` (sess_86d4ad7c2e861a8f) |
+| 10 | After the fork was rewound, merged release PRs from rewritten history could be adopted again | merged PRs whose merge commit is not on main are ignored | `906a2da` (sess_f8fb9c7bcd956bfa) |
+| 11 | After the rewind the feeder reused old branch names, so nothing new merged, and Scout counted 49 old PRs and planned a bogus v2.0.0 (PR #51) | Scout counts only PRs whose merge commit is in baseTag..main; feeder branches are namespaced per reset | `64661df` (sess_494195076b99968d) |
 
 ## How to run
 
