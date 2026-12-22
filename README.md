@@ -255,6 +255,12 @@ npm run feeder -- --plant          # open and merge "fix: tidy query helpers", w
 
 It refuses to touch any repository that is not a fork owned by the authenticated user. Progress is kept in `state/feeder.json`, and replayed PRs say in their body which upstream commit they came from. Upstream's own release commits (`chore(release): ...`) are never replayed, because the crew cuts its own releases and upstream's CHANGELOG and version bump would clash with them. They are recorded in the state as skipped and do not count towards `--count`. Every line the feeder prints is also appended, with an ISO timestamp, to `runs/feeder.log`. In `--every` mode a batch that fails (say, a GitHub hiccup) is logged and retried at the next interval. The planted PR is the label-versus-evidence demo: Scout sees the removed export and releases a major version whatever the title says.
 
+## AI tools used besides Tirion
+
+- **Claude Code** (Anthropic): wrote the Tirion prompts in `docs/`, reviewed Tirion's output, ran setup and the dry run and 6-hour run by hand (forking the target, SonarQube import, supervisor scripts outside this repo), and made small hand edits to this README, each marked in its commit message. Every source file of the crew was written by a Tirion session named in its commit.
+- **Claude Opus 5.5** is also the model behind Tirion itself, through Tirion's `claude_code` provider.
+- **Demo video:** built with HyperFrames; narration by the local Kokoro text-to-speech model; music from the HeyGen catalog; sound effects from Openverse (CC BY credits in the video description).
+
 ## Setup
 
 - Node.js >= 22.18 (for `node:sqlite` and running `scripts/feeder.ts` directly), `git`, `gh`, `tirion` on `PATH` with a configured model.
