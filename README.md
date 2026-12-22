@@ -290,7 +290,7 @@ Building Ship Night itself:
 
 | | |
 |---|---|
-| Tirion sessions that wrote the code | 23, each named in a commit message (stages 1-3, every fix, and this docs pass). Count: `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` |
+| Tirion sessions that wrote the code | 24, each named in a commit message (stages 1-3, every fix, and this docs pass). Count: `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` |
 | SonarQube Cloud, project `Thirumurugan-12_ship-night`, analysis of `65aefc5` (2026-12-22T16:21:40Z) | quality gate OK; 20,377 lines of code; 0 bugs, 0 vulnerabilities, 0 code smells, 0 security hotspots; 2.8% duplication; reliability, security and maintainability ratings A |
 | SonarQube issues on tonight's code | the analysis of `6c665f5` reported 11 issues (rule S8786, regexes with super-linear backtracking; the gate stayed OK). Tirion fixed all 11 in `65aefc5` (sess_8d4fc197e4416811), with no suppressions; the next analysis shows 0 issues. Earlier, S7727/S1529 turned the gate red (bug 9) |
 | Tests | 497 passing in 33 files (vitest, `npm test`); coverage 95.16% lines, 90.44% branches, 97.55% functions |

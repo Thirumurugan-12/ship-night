@@ -19,7 +19,7 @@ Every claim below links to the file that shows it. Commands run offline unless m
 | Claim | Where to see it | How to check it |
 |---|---|---|
 | Every source file was written by a Tirion session named in its commit | the commit messages; the [bugs table](README.md#found-in-a-real-run-fixed-by-tirion) names commit and session per fix | `git log --grep='sess_' --format='%h %s'` lists the commits that name a session. |
-| 23 Tirion sessions | the commit messages | `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` prints 23. |
+| 24 Tirion sessions | the commit messages | `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` prints 24. |
 | Issues found and fixed visibly | [bugs table](README.md#found-in-a-real-run-fixed-by-tirion), row 9 (`95a8696`, S7727/S1529 turned the gate red); [README: Measured](README.md#measured) | The analysis of `6c665f5` reported 11 issues (rule S8786, regexes with super-linear backtracking; gate still OK). Tirion fixed all 11 in `65aefc5` (sess_8d4fc197e4416811), with no suppressions. `git show 65aefc5`; the next SonarQube analysis shows 0 issues. |
 | The gate runs on real code | [SonarQube Cloud project](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) | 20,377 lines of code analysed; gate OK on `65aefc5`. |
 | Tested | [`tests/`](tests/) | `npm test`: 497 tests passing in 33 files; coverage 95.16% lines, 90.44% branches, 97.55% functions. |
