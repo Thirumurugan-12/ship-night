@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "branch": "release/v2.0.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.0.0",
+  "commitSha": "6ba2457b9729efbb41b5dfd14ec2e6e861894172",
+  "tirion": {
+    "sessionId": "sess_23895252b01594da",
+    "summary": "I've added the v2.0.0 release notes to `CHANGELOG.md` and set the version in `package.json` to `\"2.0.0\"`. Only that line of `package.json` changed, and it still loads correctly: reading the version back with Node printed `2.0.0`. No other checks were run.\n\nThe new section sits above `## v1.6.0`, and the older sections are unchanged. It has:\n- **Compare line:** `[compare changes](https://github.com/Thirumurugan-12/ufo/compare/v1.6.0...v2.0.0)`\n- **⚠️ Breaking Changes:** \"Tidy query helpers: remove `encodeQueryItem`, add `encodeQueryEntry`\" ([#81](https://github.com/Thirumurugan-12/ufo/pull/81)). I listed it as breaking, as you said to, even though its label said fix.\n- **🩹 Fixes:** \"**query:** Use `Object.create(null)` (#290)\" ([#82](https://github.com/Thirumurugan-12/ufo/pull/82))\n\nChoices I made:\n- **#81 wording:** I added the removed and new function names to the bullet so readers can see what breaks, instead of using the PR title alone.\n- **Empty groups left out:** there are no Enhancements or Chore entries, because neither PR falls into those groups."
+  }
+}

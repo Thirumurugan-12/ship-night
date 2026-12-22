@@ -1,0 +1,167 @@
+{
+  "baseTag": "v2.0.0",
+  "currentVersion": "2.0.0",
+  "nextVersion": "2.1.0",
+  "prs": [
+    {
+      "number": 84,
+      "title": "docs: add more examples in jsdoc (#291)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/84",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "37704949dbada2ba0141eccb334540a862c9d14c",
+      "afterSha": "e8ea632074c8c48b0179ed208f9afb659b7ade96",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 85,
+      "title": "chore(deps): update autofix-ci/action digest to 635ffb0 (#295)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/85",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "e8ea632074c8c48b0179ed208f9afb659b7ade96",
+      "afterSha": "ef4736dafa8cabe03965a95dba63744964bfdbf7",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 86,
+      "title": "chore: update deps",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/86",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "ef4736dafa8cabe03965a95dba63744964bfdbf7",
+      "afterSha": "189bf3e45f761b44c0fa98fd6c63bfe8273e5ad6",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 87,
+      "title": "chore: lint",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/87",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "189bf3e45f761b44c0fa98fd6c63bfe8273e5ad6",
+      "afterSha": "2c508327ad103ae1cedb7d91b87c822f3a24c36f",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 88,
+      "title": "chore(deps): update actions/setup-node action to v6 (#306)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/88",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "2c508327ad103ae1cedb7d91b87c822f3a24c36f",
+      "afterSha": "e79329b7699920d62bba0c8258d3b2260f13f18a",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 89,
+      "title": "chore(deps): update actions/checkout action to v6 (#311)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/89",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "e79329b7699920d62bba0c8258d3b2260f13f18a",
+      "afterSha": "0c1879cf20f633942c9606d40b9daa77fa119abe",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 90,
+      "title": "build: fix exports condition order to prefer esm with default fallback",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/90",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "0c1879cf20f633942c9606d40b9daa77fa119abe",
+      "afterSha": "937c1166af1885e4b346a1e934bf51e55196dfb1",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 91,
+      "title": "fix: fix `parsePath` return type (#293)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/91",
+      "evidence": "feature",
+      "label": "fix",
+      "final": "feature",
+      "disagreement": true,
+      "beforeSha": "937c1166af1885e4b346a1e934bf51e55196dfb1",
+      "afterSha": "517723060022d70521d632494ae0426d7e940e4a",
+      "apiDiff": {
+        "classification": "feature",
+        "removed": [],
+        "added": [
+          "ParsedPath"
+        ],
+        "changed": [
+          {
+            "name": "parsePath",
+            "compatible": true,
+            "decidedBy": "checker",
+            "before": "(string?) => ParsedURL",
+            "after": "(string?) => ParsedPath"
+          }
+        ]
+      }
+    }
+  ],
+  "disagreements": [
+    {
+      "number": 91,
+      "title": "fix: fix `parsePath` return type (#293)",
+      "label": "fix",
+      "evidence": "feature",
+      "explanation": "labelled fix, but the code changes `parsePath`, adds `ParsedPath`: feature"
+    }
+  ],
+  "excludedReleasePrs": [
+    83
+  ],
+  "notOnMainPrs": [],
+  "reason": "2.0.0 -> 2.1.0: feature from #91; 1 label(s) overruled by API evidence; 1 crew release PR(s) excluded (#83)"
+}

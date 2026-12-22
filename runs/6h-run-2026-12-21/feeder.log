@@ -1,0 +1,114 @@
+2026-12-21T09:25:14.448Z fork Thirumurugan-12/ufo main reset to unjs/ufo@v1.5.4 (0f15ddc67f06), reset id r20261221T092514Z
+2026-12-21T09:25:15.916Z deleted fork tag v2.0.0 (newer than v1.5.4; the crew will make its own)
+2026-12-21T09:25:24.782Z loop mode: a batch every 60 minute(s) until unjs/ufo is exhausted
+2026-12-21T09:25:24.783Z batch 1 starting
+2026-12-21T09:25:31.251Z opened #52 chore(deps): update autofix-ci/action digest to ff86a55
+2026-12-21T09:25:33.644Z merged #52
+2026-12-21T09:25:39.502Z opened #53 chore(deps): update all non-major dependencies
+2026-12-21T09:25:41.980Z merged #53
+2026-12-21T09:25:47.641Z opened #54 chore(deps): update all non-major dependencies
+2026-12-21T09:25:50.266Z merged #54
+2026-12-21T09:25:55.871Z opened #55 chore(deps): update all non-major dependencies
+2026-12-21T09:25:58.492Z merged #55
+2026-12-21T09:26:04.591Z opened #56 chore(deps): update all non-major dependencies
+2026-12-21T09:26:07.253Z merged #56
+2026-12-21T09:26:12.873Z opened #57 chore(deps): update all non-major dependencies
+2026-12-21T09:26:15.613Z merged #57
+2026-12-21T09:26:21.418Z opened #58 chore(deps): update all non-major dependencies
+2026-12-21T09:26:24.293Z merged #58
+2026-12-21T09:26:30.508Z opened #59 chore(deps): update all non-major dependencies
+2026-12-21T09:26:33.096Z merged #59
+2026-12-21T09:26:39.434Z opened #60 chore: consistent spelling in JSDoc comments & update automd syntax (#256)
+2026-12-21T09:26:42.070Z merged #60
+2026-12-21T09:26:48.400Z opened #61 chore(deps): update all non-major dependencies
+2026-12-21T09:26:51.090Z merged #61
+2026-12-21T09:26:56.858Z opened #62 chore(deps): update all non-major dependencies
+2026-12-21T09:26:59.404Z merged #62
+2026-12-21T09:27:05.119Z opened #63 chore(deps): update all non-major dependencies
+2026-12-21T09:27:07.699Z merged #63
+2026-12-21T09:27:13.621Z opened #64 docs: clarify `withBase` jsdocs (#266)
+2026-12-21T09:27:21.084Z merged #64
+2026-12-21T09:27:27.139Z opened #65 chore: apply automated lint fixes
+2026-12-21T09:27:29.949Z merged #65
+2026-12-21T09:27:35.544Z opened #66 test(query): validate more than 2 values for key (#273)
+2026-12-21T09:27:38.476Z merged #66
+2026-12-21T09:27:44.147Z opened #67 docs: fix typos (#278)
+2026-12-21T09:27:46.618Z merged #67
+2026-12-21T09:27:52.244Z opened #68 chore(deps): update autofix-ci/action digest to 551dded (#275)
+2026-12-21T09:27:54.895Z merged #68
+2026-12-21T09:28:00.689Z opened #69 docs: spelling and formatting (#285)
+2026-12-21T09:28:03.296Z merged #69
+2026-12-21T09:28:09.532Z opened #70 chore: apply automated lint fixes
+2026-12-21T09:28:12.215Z merged #70
+2026-12-21T09:28:18.017Z opened #71 chore: update dev dependencies
+2026-12-21T09:28:20.542Z merged #71
+2026-12-21T09:28:26.462Z opened #72 chore: lint
+2026-12-21T09:28:29.052Z merged #72
+2026-12-21T09:28:35.513Z opened #73 chore(deps): update codecov/codecov-action action to v5 (#267)
+2026-12-21T09:28:38.169Z merged #73
+2026-12-21T09:28:43.885Z opened #74 ci: always update corepack
+2026-12-21T09:28:46.570Z merged #74
+2026-12-21T09:28:52.310Z opened #75 fix(parseQuery): use object with null prototype (#286)
+2026-12-21T09:28:54.985Z merged #75
+2026-12-21T09:28:57.033Z batch done: 24 upstream commit(s) taken (1 releasable), 0 upstream release(s) skipped; 24 in total since v1.5.4
+2026-12-21T10:28:57.075Z batch 2 starting
+2026-12-21T10:29:03.849Z opened #77 fix(parseFilename): use optional chaining to access `opts.strict` (#284)
+2026-12-21T10:29:06.436Z merged #77
+2026-12-21T10:29:08.670Z batch done: 1 upstream commit(s) taken (1 releasable), 0 upstream release(s) skipped; 25 in total since v1.5.4
+2026-12-21T11:29:08.709Z batch 3 starting
+2026-12-21T11:29:14.669Z opened #79 feat: add `filterQuery` utility (#287)
+2026-12-21T11:29:21.572Z merged #79
+2026-12-21T11:29:23.479Z batch done: 1 upstream commit(s) taken (1 releasable), 0 upstream release(s) skipped; 26 in total since v1.5.4
+2026-12-21T11:54:13.330Z opened #81 fix: tidy query helpers
+2026-12-21T11:54:16.154Z merged #81
+2026-12-21T11:54:18.340Z planted #81: renamed export encodeQueryItem -> encodeQueryEntry, labelled fix
+2026-12-21T12:29:23.516Z batch 4 starting
+2026-12-21T12:29:25.240Z skipped 5b87427f05d0 chore(release): v1.6.0: upstream release commit
+2026-12-21T12:29:29.528Z opened #82 fix(query): use `Object.create(null)` (#290)
+2026-12-21T12:29:32.294Z merged #82
+2026-12-21T12:29:34.418Z batch done: 1 upstream commit(s) taken (1 releasable), 1 upstream release(s) skipped; 28 in total since v1.5.4
+2026-12-21T13:29:34.466Z batch 5 starting
+2026-12-21T13:29:36.772Z skipped b83cbea04b7c chore(release): v1.6.1: upstream release commit
+2026-12-21T13:29:41.170Z opened #84 docs: add more examples in jsdoc (#291)
+2026-12-21T13:29:44.034Z merged #84
+2026-12-21T13:29:49.985Z opened #85 chore(deps): update autofix-ci/action digest to 635ffb0 (#295)
+2026-12-21T13:29:52.629Z merged #85
+2026-12-21T13:29:59.173Z opened #86 chore: update deps
+2026-12-21T13:30:01.657Z merged #86
+2026-12-21T13:30:08.063Z opened #87 chore: lint
+2026-12-21T13:30:10.661Z merged #87
+2026-12-21T13:30:16.811Z opened #88 chore(deps): update actions/setup-node action to v6 (#306)
+2026-12-21T13:30:19.948Z merged #88
+2026-12-21T13:30:25.984Z opened #89 chore(deps): update actions/checkout action to v6 (#311)
+2026-12-21T13:30:28.543Z merged #89
+2026-12-21T13:30:34.250Z opened #90 build: fix exports condition order to prefer esm with default fallback
+2026-12-21T13:30:37.148Z merged #90
+2026-12-21T13:30:43.512Z opened #91 fix: fix `parsePath` return type (#293)
+2026-12-21T13:30:46.062Z merged #91
+2026-12-21T13:30:48.102Z batch done: 8 upstream commit(s) taken (1 releasable), 1 upstream release(s) skipped; 37 in total since v1.5.4
+2026-12-21T14:30:48.134Z batch 6 starting
+2026-12-21T14:30:50.297Z skipped 7da3795f204b chore(release): v1.6.2: upstream release commit
+2026-12-21T14:30:54.305Z opened #93 chore(deps): update all non-major dependencies (#312)
+2026-12-21T14:30:57.233Z merged #93
+2026-12-21T14:31:03.616Z opened #94 fix(withBase, withoutBase): prevent false prefix matches (#313)
+2026-12-21T14:31:06.314Z merged #94
+2026-12-21T14:31:08.442Z batch done: 2 upstream commit(s) taken (1 releasable), 1 upstream release(s) skipped; 40 in total since v1.5.4
+2026-12-21T18:44:45.132Z batch 7 starting
+2026-12-21T18:44:51.561Z opened #96 chore: update deps
+2026-12-21T18:44:54.157Z merged #96
+2026-12-21T18:44:56.199Z skipped 11308c0bb5cb chore(release): v1.6.3: upstream release commit
+2026-12-21T18:44:59.827Z opened #97 chore(deps): update autofix-ci/action digest to 7a166d7 (#316)
+2026-12-21T18:45:02.506Z merged #97
+2026-12-21T18:45:08.315Z opened #98 chore: update deps
+2026-12-21T18:45:11.060Z merged #98
+2026-12-21T18:45:16.908Z opened #99 chore(deps): update pnpm to v10.33.2 (#315)
+2026-12-21T18:45:19.657Z merged #99
+2026-12-21T18:45:25.343Z opened #100 chore(deps): update codecov/codecov-action action to v6 (#325)
+2026-12-21T18:45:28.216Z merged #100
+2026-12-21T18:45:33.913Z opened #101 fix(withoutBase): collapse leading slashes (#335)
+2026-12-21T18:45:36.611Z merged #101
+2026-12-21T18:45:38.472Z batch done: 6 upstream commit(s) taken (1 releasable), 1 upstream release(s) skipped; 47 in total since v1.5.4
+2026-12-22T01:21:31.886Z batch 8 starting
+2026-12-22T01:21:33.413Z skipped f06c800d0c59 chore(release): v1.6.4: upstream release commit
+2026-12-22T01:21:33.413Z batch done: 0 upstream commit(s) taken (0 releasable), 1 upstream release(s) skipped; 48 in total since v1.5.4; caught up with unjs/ufo
+2026-12-22T01:21:33.413Z upstream exhausted: loop finished

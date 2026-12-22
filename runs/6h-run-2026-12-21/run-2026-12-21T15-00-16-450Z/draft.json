@@ -1,0 +1,10 @@
+{
+  "version": "2.1.1",
+  "branch": "release/v2.1.1",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.1.1",
+  "commitSha": "653e41475326d4961918d9ad9bf383054ce20e42",
+  "tirion": {
+    "sessionId": "sess_13e554d79823aa0e",
+    "summary": "Release v2.1.1 is prepared. I changed only `CHANGELOG.md` and `package.json`.\n\n- **CHANGELOG.md:** Added a `## v2.1.1` section above v2.1.0, with the compare link and these groups:\n  - `### 🩹 Fixes`: #94, withBase/withoutBase false prefix matches.\n  - `### 🏡 Chore`: #93, update all non-major dependencies.\n  - No Breaking Changes or Enhancements group, since neither PR was classified that way. Older sections are untouched.\n- **package.json:** `\"version\"` changed from `\"2.1.0\"` to `\"2.1.1\"`. Nothing else in the file changed.\n\nThe package.json check ran `JSON.parse` on the file, and it parsed without error. I did not run the lint, build or test commands, and I ran no git commands, as instructed.\n\nAssumptions:\n- Bullet text follows the existing style: the PR title's scope is bolded, and the PR number from the title is kept in parentheses before the links to the PR."
+  }
+}

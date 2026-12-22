@@ -1,0 +1,10 @@
+{
+  "version": "1.5.5",
+  "branch": "release/v1.5.5",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v1.5.5",
+  "commitSha": "b574d1f73f4c90f2d546e244903c6ef46303377d",
+  "tirion": {
+    "sessionId": "sess_2f93bf8f1fc1818a",
+    "summary": "Prepared v1.5.5 in the two allowed files.\n\n- **package.json:** `\"version\"` changed from `1.5.4` to `1.5.5`. A check reading the file back printed `1.5.5`.\n- **CHANGELOG.md:** Added a `## v1.5.5` section above v1.5.4 with the compare link to `Thirumurugan-12/ufo/compare/v1.5.4...v1.5.5`. It has a Fixes group (#75) and a Chore group (#52–#74). Older sections are untouched.\n\nAssumptions:\n- Only #75 is classed as a fix, since it is the only fix in your list. No breaking changes or enhancements were listed, so those groups are omitted.\n- Bullet text comes from the PR titles with the conventional-commit prefixes turned into bold scopes, and with the `(#NNN)` suffixes replaced by the PR links.\n- I did not add a Contributors section, since the PR list gives no author names.\n- I did not run the lint or test suite. The changes are a JSON version field and Markdown text, and neither is covered by a build step."
+  }
+}

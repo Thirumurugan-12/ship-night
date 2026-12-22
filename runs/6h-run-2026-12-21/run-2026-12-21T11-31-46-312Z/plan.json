@@ -1,0 +1,30 @@
+{
+  "baseTag": "v1.5.6",
+  "currentVersion": "1.5.6",
+  "nextVersion": "1.6.0",
+  "prs": [
+    {
+      "number": 79,
+      "title": "feat: add `filterQuery` utility (#287)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/79",
+      "evidence": "feature",
+      "label": "feature",
+      "final": "feature",
+      "disagreement": false,
+      "beforeSha": "a4f2588c4835be4cf3c01f3d9b13e5681f906457",
+      "afterSha": "40574668b389ace4d30eefaddb0d8277070e6b3e",
+      "apiDiff": {
+        "classification": "feature",
+        "removed": [],
+        "added": [
+          "filterQuery"
+        ],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [],
+  "notOnMainPrs": [],
+  "reason": "1.5.6 -> 1.6.0: feature from #79"
+}

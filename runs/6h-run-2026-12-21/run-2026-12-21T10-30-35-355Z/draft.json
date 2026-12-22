@@ -1,0 +1,10 @@
+{
+  "version": "1.5.6",
+  "branch": "release/v1.5.6",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v1.5.6",
+  "commitSha": "6982c201b4451f04ac3f72fac066e6afeb435757",
+  "tirion": {
+    "sessionId": "sess_57fdee0b7e9212ec",
+    "summary": "I've prepared release v1.5.6, changing only the two allowed files.\n\n- **`CHANGELOG.md`:** there's a new `## v1.5.6` section above v1.5.5. It has the compare-changes link to `v1.5.5...v1.5.6` and one bullet under `### 🩹 Fixes`:\n  `- **parseFilename:** Use optional chaining to access `opts.strict` ([#77](https://github.com/Thirumurugan-12/ufo/pull/77))`\n  The older sections are unchanged.\n- **`package.json`:** `\"version\"` is now `\"1.5.6\"` and nothing else changed. Node reads the file without errors and reports version `1.5.6`.\n\nSome choices I made:\n- **Groups:** #77 was the only PR and it's a fix, so I didn't add empty Breaking Changes, Enhancements or Chore groups.\n- **Bullet text:** I followed the existing changelogen style, so the scope is bold and the description starts with a capital letter. I dropped the \"(#284)\" reference to the upstream unjs/ufo PR from the title and kept only the link to #77.\n- **Contributors:** I didn't add a contributors section, because none was provided and the v1.5.5 entry doesn't have one either."
+  }
+}

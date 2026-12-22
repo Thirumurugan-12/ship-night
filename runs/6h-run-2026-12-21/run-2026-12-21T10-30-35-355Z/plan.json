@@ -1,0 +1,36 @@
+{
+  "baseTag": "v1.5.5",
+  "currentVersion": "1.5.5",
+  "nextVersion": "1.5.6",
+  "prs": [
+    {
+      "number": 77,
+      "title": "fix(parseFilename): use optional chaining to access `opts.strict` (#284)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/77",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "3ec447f2194aa5fcebf9ff53a00ef00d4d766b83",
+      "afterSha": "4ffa21c764138e1853e6faf750dff76ebfae8d47",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "parseFilename",
+            "compatible": true,
+            "decidedBy": "checker",
+            "before": "(string?, { strict: any; }) => string | undefined",
+            "after": "(string?, { strict?: boolean | undefined; } | undefined?) => string | undefined"
+          }
+        ]
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [],
+  "notOnMainPrs": [],
+  "reason": "1.5.5 -> 1.5.6: fix from #77"
+}

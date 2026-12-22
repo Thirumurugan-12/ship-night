@@ -1,0 +1,10 @@
+{
+  "version": "1.6.0",
+  "branch": "release/v1.6.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v1.6.0",
+  "commitSha": "f9b4b058011970a241f6cff73c2ce03bcf681a98",
+  "tirion": {
+    "sessionId": "sess_2d99228f8afd08f4",
+    "summary": "Release v1.6.0 is prepared in the two allowed files.\n\n- **CHANGELOG.md:** Added a `## v1.6.0` section above v1.5.6, with the compare link (`v1.5.6...v1.6.0`) and a `### 🚀 Enhancements` group containing the `filterQuery` entry linked to PR #79. No older sections were touched.\n- **package.json:** Changed `\"version\"` from `\"1.5.6\"` to `\"1.6.0\"`. The diff shows one changed line.\n\nThe check output confirms the version reads as `1.6.0` and the changelog header renders correctly. I did not run the test suite, and I ran no git commands or installs.\n\nAssumptions:\n- The PR is classified as Enhancements because the API diff marked it as a feature. The public-API classification was the only source for grouping, so I did not check it against the PR itself.\n- I used the PR's descriptive title (\"Add `filterQuery` utility\") rather than the raw title string, which carried a stray `(#287)` reference that doesn't match PR #79."
+  }
+}

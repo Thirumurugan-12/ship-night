@@ -1,0 +1,10 @@
+{
+  "version": "2.1.0",
+  "branch": "release/v2.1.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_ufo/worktrees/v2.1.0",
+  "commitSha": "517547cb23a9364a21b5ff737c4bff5cfe9e8d26",
+  "tirion": {
+    "sessionId": "sess_96581c5de817af8c",
+    "summary": "Release v2.1.0 is prepared in the two allowed files.\n\n- **CHANGELOG.md:** Added a `## v2.1.0` section above v2.0.0, with the compare link and:\n  - **🚀 Enhancements:** #91 (`parsePath` return type, `ParsedPath` type). The label said fix, but the public API diff shows a new type, so I classified it as an enhancement.\n  - **🏡 Chore:** #84, #85, #86, #87, #88, #89, #90.\n  - No Breaking Changes or Fixes groups, since none of the PRs fit them. Older sections are unchanged.\n- **package.json:** `\"version\"` changed from `2.0.0` to `2.1.0`, and the diff touches only that line. Loading the file with `node` confirms the version reads `2.1.0`.\n\nI did not run git, install packages, or touch other files. I did not run lint or tests, since the changes are Markdown and a version string and nothing in the build depends on them."
+  }
+}

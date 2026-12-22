@@ -1,0 +1,59 @@
+{
+  "baseTag": "v1.6.0",
+  "currentVersion": "1.6.0",
+  "nextVersion": "2.0.0",
+  "prs": [
+    {
+      "number": 81,
+      "title": "fix: tidy query helpers",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/81",
+      "evidence": "breaking",
+      "label": "fix",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "6306381a1ca3c2a9e4ec03ca8221f43848cd446d",
+      "afterSha": "95b9e1e83a02d2c090fd50ceca5a3bd12c5106a7",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [
+          "encodeQueryItem"
+        ],
+        "added": [
+          "encodeQueryEntry"
+        ],
+        "changed": []
+      }
+    },
+    {
+      "number": 82,
+      "title": "fix(query): use `Object.create(null)` (#290)",
+      "url": "https://github.com/Thirumurugan-12/ufo/pull/82",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "95b9e1e83a02d2c090fd50ceca5a3bd12c5106a7",
+      "afterSha": "aa98f7aff221c2d66f1bc2482c4a637dec0d230b",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [
+    {
+      "number": 81,
+      "title": "fix: tidy query helpers",
+      "label": "fix",
+      "evidence": "breaking",
+      "explanation": "labelled fix, but the code removes `encodeQueryItem`, adds `encodeQueryEntry`: breaking"
+    }
+  ],
+  "excludedReleasePrs": [
+    80
+  ],
+  "notOnMainPrs": [],
+  "reason": "1.6.0 -> 2.0.0: breaking from #81; 1 label(s) overruled by API evidence; 1 crew release PR(s) excluded (#80)"
+}

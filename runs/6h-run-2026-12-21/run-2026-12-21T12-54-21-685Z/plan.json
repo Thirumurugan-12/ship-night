@@ -1,0 +1,12 @@
+{
+  "baseTag": "v2.0.0",
+  "currentVersion": "2.0.0",
+  "nextVersion": null,
+  "prs": [],
+  "disagreements": [],
+  "excludedReleasePrs": [
+    83
+  ],
+  "notOnMainPrs": [],
+  "reason": "nothing merged since v2.0.0; 1 crew release PR(s) excluded (#83)"
+}
