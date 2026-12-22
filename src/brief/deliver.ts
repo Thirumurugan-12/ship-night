@@ -62,10 +62,48 @@ export function toSlackMrkdwn(markdown: string): string {
     .replaceAll('<', '&lt;')
     .replaceAll('>', '&gt;')
     .split('\n')
-    .map((line) => line.replace(/^#{1,6}\s+(.*)$/, '*$1*'))
+    .map(slackHeading)
     .join('\n')
     .replace(/\*\*([^*\n]+)\*\*/g, '*$1*')
-    .replace(/\[([^\]\n]+)\]\((https?:\/\/[^)\s]+)\)/g, '<$2|$1>');
+    .split('\n')
+    .map(slackLinks)
+    .join('\n');
+}
+
+const LINE_TERMINATOR = /[\n\r\u2028\u2029]/;
+const WHITESPACE = /\s/;
+
+/** `# Title` … `###### Title` (one to six `#`, then whitespace) → `*Title*`; any other line unchanged. */
+function slackHeading(line: string): string {
+  let hashes = 0;
+  while (line[hashes] === '#') hashes++;
+  if (hashes < 1 || hashes > 6 || !WHITESPACE.test(line.charAt(hashes))) return line;
+  const title = line.slice(hashes).trimStart();
+  return LINE_TERMINATOR.test(title) ? line : `*${title}*`;
+}
+
+/** Every `[text](http(s)://url)` link in one line (no `]` in the text, no `)` or whitespace in the url) → `<url|text>`. */
+function slackLinks(line: string): string {
+  let out = '';
+  let copied = 0;
+  let open = line.indexOf('[');
+  while (open >= 0) {
+    const close = line.indexOf(']', open + 1);
+    if (close < 0) break;
+    const urlStart = close + 2;
+    const scheme = line[close + 1] !== '(' ? 0 : line.startsWith('https://', urlStart) ? 8 : line.startsWith('http://', urlStart) ? 7 : 0;
+    let end = urlStart + scheme;
+    while (end < line.length && line[end] !== ')' && !WHITESPACE.test(line.charAt(end))) end++;
+    if (close > open + 1 && scheme > 0 && end > urlStart + scheme && line[end] === ')') {
+      out += `${line.slice(copied, open)}<${line.slice(urlStart, end)}|${line.slice(open + 1, close)}>`;
+      copied = end + 1;
+      open = line.indexOf('[', copied);
+    } else {
+      // Any `[` before `close` shares this `](url)` tail, so it fails the same way.
+      open = line.indexOf('[', close + 1);
+    }
+  }
+  return out + line.slice(copied);
 }
 
 /** The brief within Discord's limit; a cut brief ends with a pointer to the full one. */

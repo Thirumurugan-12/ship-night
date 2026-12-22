@@ -120,12 +120,20 @@ export function parseEvents(text: string): ShiftEvent[] {
 export function parseSupervisorLog(text: string): SupervisorLine[] {
   return text
     .split('\n')
-    .map((line) => /^(\S+)\s+(.+)$/.exec(line.trim()))
-    .filter((match): match is RegExpExecArray => match !== null && !Number.isNaN(Date.parse(match[1] ?? '')))
-    .map((match) => {
-      const time = Date.parse(match[1] ?? '');
-      return { ts: iso(time), time, message: (match[2] ?? '').replace(/^supervisor:\s*/, '') };
+    .map((line) => firstWordAndRest(line.trim()))
+    .filter((match): match is [string, string] => match !== null && !Number.isNaN(Date.parse(match[0])))
+    .map(([stamp, rest]) => {
+      const time = Date.parse(stamp);
+      return { ts: iso(time), time, message: rest.replace(/^supervisor:\s*/, '') };
     });
+}
+
+/** `word<whitespace>rest` → [word, rest] when the rest is non-empty and holds no line terminator; otherwise null. */
+function firstWordAndRest(line: string): [string, string] | null {
+  const gap = line.search(/\s/);
+  if (gap <= 0) return null;
+  const rest = line.slice(gap).trimStart();
+  return rest === '' || /[\n\r\u2028\u2029]/.test(rest) ? null : [line.slice(0, gap), rest];
 }
 
 /** `run-2026-12-21T09-29-06-274Z` → its ISO time, or null for any other name. */

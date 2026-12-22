@@ -99,6 +99,12 @@ export interface PlugTranscript {
 
 const PLUG_COUNT = /^(release PRs|tags|releases)\s+(\d+)\s*$/;
 
+/** `vX.Y.Z…` from a `--- owner/name vX.Y.Z… (status) ---` line. */
+function transcriptRelease(line: string): string | undefined {
+  const release = /^--- \S+ (\S+) \(/.exec(line)?.[1];
+  return release !== undefined && /^v\d+\.\d+\.\d+/.test(release) ? release : undefined;
+}
+
 /** Parses one pull-the-plug transcript. Pure, so the report loader can share it. */
 export function parsePlugTranscript(name: string, text: string): PlugTranscript {
   const lines = text.split('\n').map((line) => line.trimEnd());
@@ -114,7 +120,7 @@ export function parsePlugTranscript(name: string, text: string): PlugTranscript 
     recount: command !== null && /(^|\s)--check(\s|$)/.test(command),
     verdict: verdictLine === null ? null : verdictLine.includes('PASS') ? 'PASS' : 'FAIL',
     verdictLine,
-    release: lines.map((line) => /^--- \S+ (v\d+\.\d+\.\d+\S*) \(/.exec(line)?.[1]).find((value) => value !== undefined) ?? null,
+    release: lines.map(transcriptRelease).find((value) => value !== undefined) ?? null,
     counts,
     ignored: lines.filter((line) => /^ignored PR #\d+:/.test(line)),
   };
@@ -183,18 +189,27 @@ export function parseEvents(text: string, problems: string[]): RunEvent[] {
   return events;
 }
 
-const SUPERVISOR_LINE = /^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z)\s+(.*)$/;
+const SUPERVISOR_TS = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/;
+
+/** A `<ISO timestamp><whitespace><text>` line split in two, or null; `text` holds no line terminator. */
+function supervisorLine(line: string): { ts: string; text: string } | null {
+  const ts = SUPERVISOR_TS.exec(line)?.[0];
+  if (ts === undefined) return null;
+  const rest = line.slice(ts.length);
+  const text = rest.trimStart();
+  return text.length === rest.length || /[\n\r\u2028\u2029]/.test(text) ? null : { ts, text };
+}
 
 export function parseSupervisor(text: string, problems: string[]): SupervisorLine[] {
   const lines: SupervisorLine[] = [];
   text.split('\n').forEach((raw, index) => {
     if (raw.trim() === '') return;
-    const match = SUPERVISOR_LINE.exec(raw.trim());
-    if (!match?.[1] || match[2] === undefined) {
+    const match = supervisorLine(raw.trim());
+    if (match === null) {
       problems.push(`supervisor.log line ${index + 1} has no timestamp`);
       return;
     }
-    lines.push({ line: index + 1, ts: match[1], time: Date.parse(match[1]), text: match[2] });
+    lines.push({ line: index + 1, ts: match.ts, time: Date.parse(match.ts), text: match.text });
   });
   return lines;
 }
@@ -241,12 +256,23 @@ export function loadRun(dir: string): RunLog {
   };
 }
 
+/** `vX.Y.Z…` after the first `@` whose rest of `id` is a version with no whitespace, e.g. `owner/repo@v2.0.0`. */
+function versionAfterAt(id: string): string | undefined {
+  let lastSpace = id.length - 1;
+  while (lastSpace >= 0 && !/\s/.test(id.charAt(lastSpace))) lastSpace--;
+  for (let at = id.indexOf('@', lastSpace + 1); at >= 0; at = id.indexOf('@', at + 1)) {
+    const rest = id.slice(at + 1);
+    if (/^v\d+\.\d+\.\d+/.test(rest)) return rest;
+  }
+  return undefined;
+}
+
 /** Versions a step-7 `done` event with verdict `shipped` names. */
 function shippedIn(events: readonly RunEvent[]): { version: string; time: number; ts: string }[] {
   return events.flatMap((event) => {
     if (event.step !== 'shipper.merge_tag_release' || event.status !== 'done' || event.detail?.verdict !== 'shipped') return [];
-    const match = /@(v\d+\.\d+\.\d+\S*)$/.exec(event.releaseId ?? '');
-    return match?.[1] ? [{ version: match[1], time: event.time, ts: event.ts }] : [];
+    const version = versionAfterAt(event.releaseId ?? '');
+    return version ? [{ version, time: event.time, ts: event.ts }] : [];
   });
 }
 

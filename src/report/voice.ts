@@ -10,7 +10,11 @@ const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 
 export function ordinalWords(value: number): string {
   const words = numberWords(value);
   const irregular: Record<string, string> = { one: 'first', two: 'second', three: 'third', five: 'fifth', eight: 'eighth', nine: 'ninth', twelve: 'twelfth' };
-  return words.replace(/([a-z]+)$/, (last) => irregular[last] ?? (last.endsWith('y') ? `${last.slice(0, -1)}ieth` : `${last}th`));
+  let start = words.length;
+  while (start > 0 && /[a-z]/.test(words.charAt(start - 1))) start--;
+  if (start === words.length) return words;
+  const last = words.slice(start);
+  return words.slice(0, start) + (irregular[last] ?? (last.endsWith('y') ? `${last.slice(0, -1)}ieth` : `${last}th`));
 }
 
 const times = (count: number): string => (count === 1 ? 'once' : count === 2 ? 'twice' : `${numberWords(count)} times`);

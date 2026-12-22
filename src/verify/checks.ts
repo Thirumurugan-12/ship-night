@@ -91,13 +91,46 @@ function strings(record: JsonObject | undefined | null, key: string): string[] {
 /** `2.0.0`, `v2.0.0` or `owner/repo@v2.0.0` → `v2.0.0`. */
 export function versionOf(value: string | null | undefined): string | undefined {
   if (!value) return undefined;
-  const match = /v?(\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?)$/.exec(value.slice(value.lastIndexOf('@') + 1));
-  return match?.[1] ? `v${match[1]}` : undefined;
+  const text = value.slice(value.lastIndexOf('@') + 1);
+  // A version ends the text, so it lies within the trailing run of [0-9A-Za-z.-]; the earliest start wins.
+  let tail = text.length;
+  while (tail > 0 && isVersionChar(text.charAt(tail - 1))) tail--;
+  for (let start = tail; start < text.length; start++) {
+    // A start inside a digit run fails whenever the start of that run does.
+    if (isDigit(text.charAt(start)) && !isDigit(text.charAt(start - 1)) && isVersionFrom(text, start)) return `v${text.slice(start)}`;
+  }
+  return undefined;
+}
+
+const isDigit = (char: string): boolean => char.length === 1 && char >= '0' && char <= '9';
+const isVersionChar = (char: string): boolean =>
+  isDigit(char) || (char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || char === '.' || char === '-';
+
+/** Whether `text` from `start` is `N.N.N` alone or followed by `-` and more of the trailing [0-9A-Za-z.-] run. */
+function isVersionFrom(text: string, start: number): boolean {
+  let at = start;
+  for (let part = 0; part < 3; part++) {
+    if (part > 0) {
+      if (text[at] !== '.') return false;
+      at++;
+    }
+    const digits = at;
+    while (isDigit(text.charAt(at))) at++;
+    if (at === digits) return false;
+  }
+  return at === text.length || (text[at] === '-' && at + 1 < text.length);
+}
+
+/** `text` without the trailing characters `chars` lists. */
+function trimEndOf(text: string, chars: string): string {
+  let end = text.length;
+  while (end > 0 && chars.includes(text.charAt(end - 1))) end--;
+  return text.slice(0, end);
 }
 
 /** The last path segment of a release URL (`untagged-…` for a draft): GitHub's id for it in the logs. */
 export function releaseIdOf(url: string): string {
-  return url.replace(/\/+$/, '').split('/').pop() ?? url;
+  return trimEndOf(url, '/').split('/').pop() ?? url;
 }
 
 function byTime(events: RunEvent[]): RunEvent[] {
@@ -526,8 +559,8 @@ export function briefShipping(brief: string): string[] | null {
   const versions: string[] = [];
   for (const line of lines.slice(start + 1)) {
     if (/^##\s/.test(line)) break;
-    const match = /^[-*]\s+\*\*(v?\d+\.\d+\.\d+[^*]*)\*\*/.exec(line);
-    const version = versionOf(match?.[1]);
+    const bold = /^[-*]\s+\*\*([^*]*)\*\*/.exec(line)?.[1];
+    const version = versionOf(bold !== undefined && /^v?\d+\.\d+\.\d+/.test(bold) ? bold : undefined);
     if (version) versions.push(version);
   }
   return versions;
@@ -599,7 +632,7 @@ export function runChecks(run: RunLog): CheckResult[] {
 /** Folders named `dry-run*` include hand-driven steps: a run of every folder skips them. */
 export const DRY_RUN_PREFIX = 'dry-run';
 
-const folderName = (dir: string): string => dir.replace(/[\\/]+$/, '').split(/[\\/]/).pop() ?? dir;
+const folderName = (dir: string): string => trimEndOf(dir, '\\/').split(/[\\/]/).pop() ?? dir;
 
 /** Splits discovered folders into those to check and one SKIP line per dry run left out. */
 export function selectRuns(dirs: readonly string[]): { check: string[]; skipped: CheckResult[] } {
