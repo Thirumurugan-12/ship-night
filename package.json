@@ -16,6 +16,7 @@
     "drill": "node scripts/drill.ts",
     "pull-the-plug": "bash scripts/pull-the-plug.sh",
     "verify": "node scripts/verify.ts",
+    "report": "node scripts/report.ts",
     "test": "vitest run --coverage",
     "lint": "eslint",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json"

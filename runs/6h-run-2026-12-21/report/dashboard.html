@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ship Night · 6h-run-2026-12-21</title>
+<style>
+:root{color-scheme:dark;--bg:#0D141D;--fg:#E6EDF3;--muted:#8B98A5;--line:#1E2A38;--panel:#111B26;--amber:#FFB020}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 18px 48px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.92em}
+a{color:var(--fg);text-decoration-color:var(--muted);text-underline-offset:3px}
+h1{font-size:1.5rem;margin:.2rem 0 .3rem;font-weight:600}
+h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2.2rem 0 .8rem;font-weight:600}
+.eyebrow,.window,.note,footer{color:var(--muted);margin:0}
+.lead{margin:.8rem 0 0}
+.counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:1rem 0 0}
+.counts li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--muted)}
+.counts b{color:var(--fg);font-weight:600;margin-right:4px}
+.counts .overruled b{color:var(--amber)}
+.timeline{position:relative;margin:2.4rem 0 1.6rem;height:64px}
+.track{position:absolute;left:0;right:0;top:30px;height:4px;background:var(--line);border-radius:2px}
+.gap{position:absolute;top:26px;height:12px;background:repeating-linear-gradient(135deg,#2A3746 0 3px,transparent 3px 6px);border-radius:2px}
+.mark{position:absolute;top:22px;width:2px;height:20px;margin-left:-1px;background:var(--fg)}
+.mark span{position:absolute;left:4px;white-space:nowrap;font-size:11px;color:var(--muted)}
+.mark.up span{top:-18px}.mark.down span{top:22px}
+.mark.end span{left:auto;right:4px}
+.mark.release{background:var(--fg)}
+.mark.kill{background:var(--amber);width:4px;margin-left:-2px}
+.mark.kill span{color:var(--amber)}
+.mark.restart{background:var(--muted);top:26px;height:12px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.legend{list-style:none;padding:0;margin:.6rem 0 0;color:var(--muted);font-size:13px;columns:2 220px}
+.legend li{break-inside:avoid}
+.legend .kill{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td.version{white-space:nowrap}
+.overruled{color:var(--amber)}
+.status-refused,.status-unfinished{color:var(--muted)}
+ul.items{list-style:none;padding:0;margin:0}
+ul.items li{padding:10px 12px;margin:0 0 8px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
+ul.items li.risk{border-left-color:var(--amber)}
+ul.items b{font-weight:600;margin-right:6px}
+footer{margin-top:2.4rem;font-size:12px}
+@media (max-width:640px){
+  main{padding:20px 14px 40px}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;padding:4px 10px;background:var(--panel)}
+  td{border:0;padding:4px 0;display:flex;gap:10px}
+  td::before{content:attr(data-label);flex:0 0 7.5em;color:var(--muted);font-size:12px}
+  .legend{columns:1}
+}</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Ship Night · Thirumurugan-12/ufo</p>
+<h1>Morning report</h1>
+<p class="window mono">2026-12-21 09:29 → 15:55 UTC (6 h 26 min)</p>
+<p class="lead">6 releases shipped: v1.5.5, v1.5.6, v1.6.0, v2.0.0, v2.1.0, v2.1.1; 4 things went wrong.</p>
+<ul class="counts" aria-label="6 shipped · 0 refused · 38 PRs · 2 labels overruled · 1 kill · 1 restart · Tirion $1.28"><li><b>6</b>shipped</li><li><b>0</b>refused</li><li><b>38</b>PRs</li><li class="overruled"><b>2</b>labels overruled</li><li><b>1</b>kill</li><li><b>1</b>restart</li><li><b>$1.28</b>Tirion</li></ul>
+</header>
+<section>
+<h2>Timeline</h2>
+<div class="timeline" role="img" aria-label="Shift timeline: 6 releases, 1 kill, 1 restart"><div class="track"></div><div class="gap" style="left:79.00%;width:2.95%" title="No log line for 11 min (14:34–14:45 UTC)"></div><div class="gap" style="left:81.95%;width:3.76%" title="No log line for 15 min (14:45–15:00 UTC)"></div><div class="gap" style="left:85.71%;width:4.52%" title="No log line for 17 min (15:00–15:17 UTC)"></div><div class="gap" style="left:90.38%;width:4.09%" title="No log line for 16 min (15:18–15:34 UTC)"></div><div class="gap" style="left:95.99%;width:3.99%" title="No log line for 15 min (15:40–15:55 UTC)"></div><div class="mark release up" style="left:0.39%" title="v1.5.5 shipped at 09:30 UTC"><span class="mono">v1.5.5</span></div><div class="mark release down" style="left:16.23%" title="v1.5.6 shipped at 10:31 UTC"><span class="mono">v1.5.6</span></div><div class="mark release up" style="left:32.07%" title="v1.6.0 shipped at 11:33 UTC"><span class="mono">v1.6.0</span></div><div class="mark release down" style="left:47.93%" title="v2.0.0 shipped at 12:34 UTC"><span class="mono">v2.0.0</span></div><div class="mark kill down" style="left:53.05%" title="Killed at 12:54 UTC: scheduled kill -9 of the crew (pull-the-plug)"><span class="mono">kill</span></div><div class="mark restart up" style="left:53.12%" title="Restarted at 12:54 UTC: took over a stale lock from pid 36671 on Thirumurugans-MacBook-Pro.local (last heartbeat 2026-12-21T12:53:52.348Z)"></div><div class="mark release down" style="left:69.01%" title="v2.1.0 shipped at 13:55 UTC"><span class="mono">v2.1.0</span></div><div class="mark release up end" style="left:100.00%" title="v2.1.1 shipped at 15:55 UTC"><span class="mono">v2.1.1</span></div></div>
+<div class="axis mono"><span>09:29</span><span>15:55 UTC</span></div>
+<ul class="legend"><li class="release"><span class="mono">09:30</span> v1.5.5 shipped</li><li class="release"><span class="mono">10:31</span> v1.5.6 shipped</li><li class="release"><span class="mono">11:33</span> v1.6.0 shipped</li><li class="release"><span class="mono">12:34</span> v2.0.0 shipped</li><li class="kill"><span class="mono">12:54</span> Killed: scheduled kill -9 of the crew (pull-the-plug)</li><li class="restart"><span class="mono">12:54</span> Restarted: took over a stale lock from pid 36671 on Thirumurugans-MacBook-Pro.local (last heartbeat 2026-12-21T12:53:52.348Z)</li><li class="release"><span class="mono">13:55</span> v2.1.0 shipped</li><li class="release"><span class="mono">15:55</span> v2.1.1 shipped</li><li>Hatched: 5 heartbeat gaps longer than 10 min</li></ul>
+</section>
+<section>
+<h2>Releases</h2>
+<table><thead><tr><th scope="col">Version</th><th scope="col">From</th><th scope="col">Status</th><th scope="col">PRs</th><th scope="col">Label said / code said</th><th scope="col">Gate</th><th scope="col">Tests</th><th scope="col">Release PR</th><th scope="col">Release</th><th scope="col">Time</th></tr></thead><tbody><tr><td data-label="Version" class="version mono">v1.5.5</td><td data-label="From"><span class="mono">v1.5.4</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#52–#75 (24)</td><td data-label="Label / code">patch / patch</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/ufo/pull/76">#76</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-bfe97cbb176543540556">draft v1.5.5</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v1.5.6</td><td data-label="From"><span class="mono">v1.5.5</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#77 (1)</td><td data-label="Label / code">patch / patch</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/ufo/pull/78">#78</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-34d9a98ba3376d405dae">draft v1.5.6</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v1.6.0</td><td data-label="From"><span class="mono">v1.5.6</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#79 (1)</td><td data-label="Label / code">minor / minor</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/ufo/pull/80">#80</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-f6d3000e2f97bcc107d0">draft v1.6.0</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v2.0.0</td><td data-label="From"><span class="mono">v1.6.0</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#81–#82 (2)</td><td data-label="Label / code"><span class="overruled">patch / major</span></td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/ufo/pull/83">#83</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-a6ddae2fa72bcb51d3e9">draft v2.0.0</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v2.1.0</td><td data-label="From"><span class="mono">v2.0.0</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#84–#91 (8)</td><td data-label="Label / code"><span class="overruled">patch / minor</span></td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/ufo/pull/92">#92</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-f57aec74c256ac15c93d">draft v2.1.0</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v2.1.1</td><td data-label="From"><span class="mono">v2.1.0</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#93–#94 (2)</td><td data-label="Label / code">patch / patch</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/ufo/pull/95">#95</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-02b8ae26a63d847ccafa">draft v2.1.1</a></td><td data-label="Time">55 min</td></tr></tbody></table>
+</section>
+<section>
+<h2>Risky</h2>
+<ul class="items"><li class="risk">v2.0.0: PR #81 &quot;fix: tidy query helpers&quot; was labelled fix, but the code removes <code>encodeQueryItem</code>, adds <code>encodeQueryEntry</code>: breaking. The label implied patch; shipped as major.</li><li class="risk">v2.1.0: PR #91 &quot;fix: fix <code>parsePath</code> return type (#293)&quot; was labelled fix, but the code changes <code>parsePath</code>, adds <code>ParsedPath</code>: feature. The label implied patch; shipped as minor.</li></ul>
+</section>
+<section>
+<h2>What went wrong</h2>
+<ul class="items"><li><b>Kill</b>Killed at 12:54 UTC (scheduled kill -9 of the crew (pull-the-plug)), between releases, after v2.0.0 shipped and before v2.1.0 started. Nothing was half-done. It was back 16 s later.</li><li><b>Slow release</b>v2.1.1 took 55 min (a typical release took 1 min). 2 GitHub requests timed out and had to be retried. Slowest steps: shipper.merge_tag_release 21 min, scout.plan 18 min, prover.verify 16 min.</li><li><b>Heartbeat gaps</b>Heartbeat gaps: the log went quiet for up to 17 min (15:00–15:17 UTC, during v2.1.1); 5 gaps longer than the 10-minute heartbeat.</li><li><b>Warnings</b>4 warnings in the log: 4× &quot;ignoring merged PR #28, #51, #40, #43: its merge commit is no longer on main (history was rewritten)&quot;.</li></ul>
+</section>
+<section>
+<h2>Tirion</h2>
+<p>Tirion: 6 sessions, $1.28, 2 min of work. <span class="note">Total cost <b>$1.28</b>.</span></p>
+</section>
+<footer>Generated from <span class="mono">runs/6h-run-2026-12-21</span> (night-shift.jsonl, supervisor.log, run folders). Times are UTC.</footer>
+</main>
+</body>
+</html>

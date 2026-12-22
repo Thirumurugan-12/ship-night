@@ -1,0 +1,90 @@
+{
+  "text": "Ship Night 2026-12-21: 6 releases shipped: v1.5.5, v1.5.6, v1.6.0, v2.0.0, v2.1.0, v2.1.1; 4 things went wrong.",
+  "blocks": [
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "Ship Night 2026-12-21: 6 releases shipped: v1.5.5, v1.5.6, v1.6.0, v2.0.0, v2.1.0, v2.1.1; 4 things went wrong.",
+        "emoji": true
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Thirumurugan-12/ufo · 2026-12-21 09:29 → 15:55 UTC (6 h 26 min) · 6 shipped · 0 refused · 38 PRs · 2 labels overruled · 1 kill · 1 restart · Tirion $1.28"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v1.5.5`* shipped from `v1.5.4` · 24 PRs (#52–#75) · label said patch, code said patch\nGate OK · tests pass · 1 min · <https://github.com/Thirumurugan-12/ufo/pull/76|release PR #76> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-bfe97cbb176543540556|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v1.5.6`* shipped from `v1.5.5` · 1 PR (#77) · label said patch, code said patch\nGate OK · tests pass · 1 min · <https://github.com/Thirumurugan-12/ufo/pull/78|release PR #78> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-34d9a98ba3376d405dae|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v1.6.0`* shipped from `v1.5.6` · 1 PR (#79) · label said minor, code said minor\nGate OK · tests pass · 1 min · <https://github.com/Thirumurugan-12/ufo/pull/80|release PR #80> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-f6d3000e2f97bcc107d0|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.0.0`* shipped from `v1.6.0` · 2 PRs (#81–#82) · label said *patch*, code said *major* (overruled)\nGate OK · tests pass · 1 min · <https://github.com/Thirumurugan-12/ufo/pull/83|release PR #83> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-a6ddae2fa72bcb51d3e9|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.1.0`* shipped from `v2.0.0` · 8 PRs (#84–#91) · label said *patch*, code said *minor* (overruled)\nGate OK · tests pass · 1 min · <https://github.com/Thirumurugan-12/ufo/pull/92|release PR #92> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-f57aec74c256ac15c93d|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.1.1`* shipped from `v2.1.0` · 2 PRs (#93–#94) · label said patch, code said patch\nGate OK · tests pass · 55 min · <https://github.com/Thirumurugan-12/ufo/pull/95|release PR #95> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-02b8ae26a63d847ccafa|draft release>"
+      }
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Risky*\n• v2.0.0: PR #81 \"fix: tidy query helpers\" was labelled fix, but the code removes `encodeQueryItem`, adds `encodeQueryEntry`: breaking. The label implied patch; shipped as major.\n• v2.1.0: PR #91 \"fix: fix `parsePath` return type (#293)\" was labelled fix, but the code changes `parsePath`, adds `ParsedPath`: feature. The label implied patch; shipped as minor."
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*What went wrong*\n• *Kill:* Killed at 12:54 UTC (scheduled kill -9 of the crew (pull-the-plug)), between releases, after v2.0.0 shipped and before v2.1.0 started. Nothing was half-done. It was back 16 s later.\n• *Slow release:* v2.1.1 took 55 min (a typical release took 1 min). 2 GitHub requests timed out and had to be retried. Slowest steps: shipper.merge_tag_release 21 min, scout.plan 18 min, prover.verify 16 min.\n• *Heartbeat gaps:* Heartbeat gaps: the log went quiet for up to 17 min (15:00–15:17 UTC, during v2.1.1); 5 gaps longer than the 10-minute heartbeat.\n• *Warnings:* 4 warnings in the log: 4× \"ignoring merged PR #28, #51, #40, #43: its merge commit is no longer on main (history was rewritten)\"."
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Tirion: 6 sessions, $1.28, 2 min of work. · <https://github.com/Thirumurugan-12/ufo/releases|all releases> · report: `runs/6h-run-2026-12-21/report/`"
+        }
+      ]
+    }
+  ]
+}
