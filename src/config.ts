@@ -30,6 +30,8 @@ export interface Config {
   analysisTimeoutMinutes: number;
   /** Wall-clock limit of one git network command (fetch, ls-remote, push, clone, pull). */
   gitNetworkTimeoutSeconds: number;
+  /** Where the morning brief is POSTed after each release (Slack, Discord or any https webhook); a secret. */
+  morningWebhookUrl?: string;
 }
 
 function optionalNumber(env: NodeJS.ProcessEnv, name: string): number | undefined {
@@ -76,5 +78,6 @@ export function loadConfig(env: NodeJS.ProcessEnv, cwd = process.cwd()): Config 
     tirionTimeoutSeconds: optionalNumber(env, 'TIRION_TIMEOUT_SECONDS') ?? 30 * 60,
     analysisTimeoutMinutes: optionalNumber(env, 'SONAR_ANALYSIS_TIMEOUT_MINUTES') ?? 10,
     gitNetworkTimeoutSeconds: optionalNumber(env, 'GIT_NETWORK_TIMEOUT_SECONDS') ?? 120,
+    morningWebhookUrl: optionalText(env, 'MORNING_WEBHOOK_URL'),
   };
 }

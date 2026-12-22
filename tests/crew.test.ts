@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CodeTask } from '../src/agents/code-worker.js';
 import type { TestRunner } from '../src/agents/prover.js';
-import { Crew, WORKFLOW_ID, type CrewPorts } from '../src/crew.js';
+import type { FetchLike } from '../src/brief/deliver.js';
+import { Crew, WORKFLOW_ID, type CrewConfig, type CrewPorts } from '../src/crew.js';
 import { GitError } from '../src/git/repo.js';
 import { findEffect } from '../src/ledger/effects.js';
 import { EFFECT } from '../src/github/context.js';
@@ -59,7 +60,7 @@ describe('crew (Omega workflow + ledger)', () => {
   const logText = (): string => readFileSync(join(root, 'runs', 'night-shift.log'), 'utf8');
 
   /** A fresh "process": new ledger handle, logger and crew over the same disk state and remote fakes. */
-  function startProcess(sonar: FakeSonar, overrides: Partial<CrewPorts> = {}): { crew: Crew; ledger: Ledger } {
+  function startProcess(sonar: FakeSonar, overrides: Partial<CrewPorts> = {}, config: Partial<CrewConfig> = {}): { crew: Crew; ledger: Ledger } {
     const ledger = openLedger(join(root, 'state', 'ledger.db'));
     const logger = openLogger({ dir: join(root, 'runs'), runId: `process-${open.length + 1}` });
     open.push({ ledger, logger });
@@ -75,6 +76,7 @@ describe('crew (Omega workflow + ledger)', () => {
         sonarProjectKey: 'acme_widgets',
         networkRetry: { maxAttempts: 1, backoffMs: 0 },
         pollMs: 1,
+        ...config,
       },
       { github, git, sonar, worker, ledger, logger, runTests: passingTests, ...overrides },
     );
@@ -129,6 +131,45 @@ describe('crew (Omega workflow + ledger)', () => {
     expect(history.length).toBeGreaterThanOrEqual(8);
     expect(logText()).toMatch(/scout {2}scout\.plan {2}1 of 8 started/);
     expect(logText()).toMatch(/shipper {2}shipper\.brief {2}8 of 8 done/);
+  });
+
+  describe('morning brief delivery', () => {
+    const HOOK = 'https://hooks.slack.com/services/T1/B1/sekrit-token';
+
+    it('POSTs the written brief once and logs where it went, never the URL', async () => {
+      const bodies: string[] = [];
+      const fetch: FetchLike = async (_url, init) => {
+        bodies.push(init.body);
+        return { status: 200 };
+      };
+      const { crew } = startProcess(new FakeSonar([{ gate: 'OK', issues: [] }]), { fetch }, { morningWebhookUrl: HOOK });
+      await expect(crew.runCycle()).resolves.toEqual({ status: 'shipped', version: VERSION });
+      expect(bodies).toHaveLength(1);
+      expect((JSON.parse(bodies[0] ?? '{}') as { text: string }).text).toContain(`*v${VERSION}*`);
+      expect(logText()).toContain('shipper.brief  brief delivered to Slack (HTTP 200)');
+      const logs = `${logText()}${readFileSync(join(root, 'runs', 'night-shift.jsonl'), 'utf8')}`;
+      expect(logs).not.toContain('sekrit');
+    });
+
+    it('a failed delivery is a warning: the release still ships, and nothing is retried later', async () => {
+      let calls = 0;
+      const fetch: FetchLike = async () => {
+        calls++;
+        return { status: 503 };
+      };
+      const { crew, ledger } = startProcess(new FakeSonar([{ gate: 'OK', issues: [] }]), { fetch, deliveryRetryDelayMs: 0 }, { morningWebhookUrl: HOOK });
+      await expect(crew.runCycle()).resolves.toEqual({ status: 'shipped', version: VERSION });
+      expect(calls).toBe(2);
+      expect(ledger.getSteps(RELEASE_ID).find((step) => step.step === 'shipper.brief')?.detail).toMatchObject({ delivery: 'brief delivery failed: HTTP 503' });
+      expect(logText()).toContain('brief delivery failed: HTTP 503 (Slack); the release is not affected');
+    });
+
+    it('a delivery that throws is reported, not raised', async () => {
+      const { crew, ledger } = startProcess(new FakeSonar([{ gate: 'OK', issues: [] }]), { fetch: () => { throw new RangeError(HOOK); } }, { morningWebhookUrl: HOOK });
+      await expect(crew.runCycle()).resolves.toEqual({ status: 'shipped', version: VERSION });
+      expect(ledger.getSteps(RELEASE_ID).find((step) => step.step === 'shipper.brief')?.detail).toMatchObject({ delivery: 'brief delivery failed: RangeError' });
+      expect(logText()).not.toContain('sekrit');
+    });
   });
 
   it('logs "nothing to release" and creates no release when nothing was merged', async () => {

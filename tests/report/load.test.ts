@@ -10,11 +10,15 @@ import {
   mergeMessages,
   parseEvents,
   parseSupervisorLog,
+  plugProblem,
   readRunFolders,
   runDirTime,
 } from '../../src/report/load.js';
+import { plugText, problemText, problemTitle } from '../../src/report/narrative.js';
+import { renderVoiceNote } from '../../src/report/voice.js';
+import { parsePlugTranscript } from '../../src/verify/runlog.js';
 import type { Problem } from '../../src/report/record.js';
-import { DRY_RUN, SIX_HOUR_RUN } from './runs.js';
+import { DRY_RUN, FAULT_RUN, SIX_HOUR_RUN } from './runs.js';
 
 const problem = <K extends Problem['kind']>(problems: Problem[], kind: K): Extract<Problem, { kind: K }> | undefined =>
   problems.find((item): item is Extract<Problem, { kind: K }> => item.kind === kind);
@@ -111,6 +115,51 @@ describe('loadShift on runs/dry-run-2026-12-20 (no supervisor.log)', () => {
     expect(record.kills[0]?.placement).toEqual({ kind: 'during', version: '1.6.0', step: 'prover.verify' });
     expect(record.restarts).toHaveLength(17);
     expect(record.risks[0]?.pr.number).toBe(30);
+  });
+});
+
+describe('loadShift on runs/fault-injection-2026-12-22 (pull-the-plug.out and transcripts)', () => {
+  const record = loadShift(FAULT_RUN);
+
+  it('takes the injected SIGKILL as the kill and the resumed line as the restart', () => {
+    expect(record.releases.map((release) => `${release.version}:${release.status}`)).toEqual(['2.1.2:shipped']);
+    expect(record.kills).toEqual([
+      expect.objectContaining({
+        exact: true,
+        cause: 'fault injection: SIGKILL after remote merge, before the ledger write',
+        placement: { kind: 'during', version: '2.1.2', step: 'shipper.merge_tag_release' },
+      }),
+    ]);
+    expect(record.restarts).toEqual([{ at: '2026-12-22T15:53:39.700Z', resumed: 'resumed v2.1.2 at step 7 of 8 (shipper.merge_tag_release)' }]);
+  });
+
+  it('says what went wrong: the plug script failed on a stale PR, then passed after the fix', () => {
+    expect(record.problems.map((item) => item.kind)).toEqual(['kill', 'plug', 'issues']);
+    const plug = problem(record.problems, 'plug');
+    expect(plug && problemText(plug)).toBe(
+      'The plug script first printed FAIL (v2.1.2: release PRs 2, tags 1, releases 1) in transcript-plug-after-merge.txt: ' +
+        'it counted stale PR #50 from rewritten history as a second release PR. ' +
+        'After the fix it passes: PASS (release PRs 1, tags 1, releases 1) in transcript-plug-check.txt. kill -9 duplicated nothing.',
+    );
+    expect(problem(record.problems, 'issues')?.groups.map((group) => group.example)).toEqual([
+      'ignoring merged PR #50: its merge commit is no longer on main (history was rewritten)',
+    ]);
+  });
+
+  it('words a plug count that never passed, and reports none when nothing failed', () => {
+    const fail = parsePlugTranscript('t.txt', '$ plug\nrelease PRs 2\npull-the-plug: FAIL, counts\n');
+    const pass = parsePlugTranscript('u.txt', '$ plug --check\npull-the-plug: PASS, one of each\n');
+    expect(plugProblem([pass])).toBeNull();
+    expect(plugText([fail])).toBe('The plug script printed FAIL (release PRs 2) in t.txt and has not passed since; the last count, in t.txt, says release PRs 2.');
+    expect(plugText([fail, pass])).toBe('The plug script first printed FAIL (release PRs 2) in t.txt. After the fix it passes: PASS (no counts) in u.txt. kill -9 duplicated nothing.');
+    expect(plugText([pass])).toBe('The plug script printed no FAIL.');
+    expect(problemTitle({ kind: 'plug', transcripts: [fail] })).toBe('Plug check');
+  });
+
+  it('says it in the voice note too', () => {
+    expect(renderVoiceNote(record)).toContain('The pull-the-plug count failed at first, then passed after the fix.');
+    const failing = { ...record, problems: [plugProblem([parsePlugTranscript('t.txt', 'pull-the-plug: FAIL, counts\n')]) as Problem] };
+    expect(renderVoiceNote(failing)).toContain('The pull-the-plug count failed, and nothing has passed it since.');
   });
 });
 

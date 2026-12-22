@@ -5,7 +5,7 @@
  * file by its `.ts` name, so it must not import other modules from `src/` at runtime.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 
 export type JsonObject = Record<string, unknown>;
 
@@ -54,8 +54,82 @@ export interface RunLog {
   /** Text of `morning-brief.md`, null when absent. */
   brief: string | null;
   attempts: ReleaseAttempt[];
+  /** Text of `pull-the-plug.out` (the crew's output during a hand-run plug test), null when absent. */
+  plugOut: string | null;
+  /** `transcript-*.txt` files: terminal transcripts of `scripts/pull-the-plug.sh`, recounts last. */
+  transcripts: PlugTranscript[];
+  /** Releases shipped in sibling run folders before this folder's first event, oldest first. */
+  earlierShipped: EarlierShip[];
   /** Unreadable lines and files, as human-readable notes. */
   problems: string[];
+}
+
+/** A release a sibling run folder shipped before this folder's night began. */
+export interface EarlierShip {
+  /** `vX.Y.Z`. */
+  version: string;
+  /** The sibling folder's name. */
+  run: string;
+  ts: string;
+}
+
+/** One count line of the plug script, e.g. `release PRs      1`. */
+export interface PlugCount {
+  label: string;
+  value: number;
+}
+
+/** What one transcript of `scripts/pull-the-plug.sh` printed. */
+export interface PlugTranscript {
+  /** File name, e.g. `transcript-plug-check.txt`. */
+  name: string;
+  /** The command line (`$ scripts/pull-the-plug.sh --after merge`), null when not recorded. */
+  command: string | null;
+  /** A `--check` run only recounts; it starts and kills nothing. */
+  recount: boolean;
+  verdict: 'PASS' | 'FAIL' | null;
+  /** The whole `pull-the-plug: PASS|FAIL, …` line. */
+  verdictLine: string | null;
+  /** The release the counts are for, from `--- owner/name vX.Y.Z (status) ---`. */
+  release: string | null;
+  counts: PlugCount[];
+  /** `ignored PR #N: …` lines: PRs the count left out, and why. */
+  ignored: string[];
+}
+
+const PLUG_COUNT = /^(release PRs|tags|releases)\s+(\d+)\s*$/;
+
+/** Parses one pull-the-plug transcript. Pure, so the report loader can share it. */
+export function parsePlugTranscript(name: string, text: string): PlugTranscript {
+  const lines = text.split('\n').map((line) => line.trimEnd());
+  const command = lines.find((line) => line.startsWith('$ '))?.slice(2) ?? null;
+  const verdictLine = lines.filter((line) => /^pull-the-plug: (PASS|FAIL)\b/.test(line)).at(-1) ?? null;
+  const counts = lines.flatMap((line) => {
+    const match = PLUG_COUNT.exec(line);
+    return match?.[1] && match[2] ? [{ label: match[1], value: Number(match[2]) }] : [];
+  });
+  return {
+    name,
+    command,
+    recount: command !== null && /(^|\s)--check(\s|$)/.test(command),
+    verdict: verdictLine === null ? null : verdictLine.includes('PASS') ? 'PASS' : 'FAIL',
+    verdictLine,
+    release: lines.map((line) => /^--- \S+ (v\d+\.\d+\.\d+\S*) \(/.exec(line)?.[1]).find((value) => value !== undefined) ?? null,
+    counts,
+    ignored: lines.filter((line) => /^ignored PR #\d+:/.test(line)),
+  };
+}
+
+/** Plug runs before recounts (`--check`), each group by name: the last one is the final word. */
+export function orderTranscripts(transcripts: readonly PlugTranscript[]): PlugTranscript[] {
+  return [...transcripts].sort((a, b) => Number(a.recount) - Number(b.recount) || a.name.localeCompare(b.name));
+}
+
+/** Reads `transcript-*.txt` in `dir`, ordered by {@link orderTranscripts}. */
+export function readTranscripts(dir: string): PlugTranscript[] {
+  if (!existsSync(dir)) return [];
+  const names = readdirSync(dir).filter((name) => /^transcript-.*\.txt$/.test(name));
+  return orderTranscripts(names.map((name) => parsePlugTranscript(name, readFileSync(join(dir, name), 'utf8'))));
 }
 
 const ARTIFACTS = ['plan', 'draft', 'pr', 'proof', 'ship'] as const;
@@ -152,15 +226,42 @@ export function loadRun(dir: string): RunLog {
     .map((entry) => entry.name)
     .sort()
     .map((folder) => readAttempt(dir, folder, problems));
+  const events = jsonl === null ? null : parseEvents(jsonl, problems);
   return {
     name: basename(dir),
     dir,
-    events: jsonl === null ? null : parseEvents(jsonl, problems),
+    events,
     supervisor: supervisor === null ? null : parseSupervisor(supervisor, problems),
     brief: readText(join(dir, 'morning-brief.md')),
     attempts,
+    plugOut: readText(join(dir, 'pull-the-plug.out')),
+    transcripts: readTranscripts(dir),
+    earlierShipped: events === null || events.length === 0 ? [] : shippedBefore(dirname(dir), basename(dir), Math.min(...events.map((event) => event.time))),
     problems,
   };
+}
+
+/** Versions a step-7 `done` event with verdict `shipped` names. */
+function shippedIn(events: readonly RunEvent[]): { version: string; time: number; ts: string }[] {
+  return events.flatMap((event) => {
+    if (event.step !== 'shipper.merge_tag_release' || event.status !== 'done' || event.detail?.verdict !== 'shipped') return [];
+    const match = /@(v\d+\.\d+\.\d+\S*)$/.exec(event.releaseId ?? '');
+    return match?.[1] ? [{ version: match[1], time: event.time, ts: event.ts }] : [];
+  });
+}
+
+/** Releases the sibling run folders of `own` under `root` shipped before `before` (epoch ms). */
+export function shippedBefore(root: string, own: string, before: number): EarlierShip[] {
+  const ships: (EarlierShip & { time: number })[] = [];
+  for (const sibling of discoverRuns(root)) {
+    const run = basename(sibling);
+    if (run === own) continue;
+    const events = parseEvents(readFileSync(join(sibling, 'night-shift.jsonl'), 'utf8'), []);
+    for (const ship of shippedIn(events)) {
+      if (ship.time < before) ships.push({ version: ship.version, run, ts: ship.ts, time: ship.time });
+    }
+  }
+  return ships.sort((a, b) => a.time - b.time).map(({ version, run, ts }) => ({ version, run, ts }));
 }
 
 /** Every folder directly under `root` that has a `night-shift.jsonl`, sorted by name. */

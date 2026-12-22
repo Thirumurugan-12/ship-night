@@ -158,6 +158,8 @@ describe('config', () => {
   it('takes limits from the environment and rejects nonsense', () => {
     expect(loadConfig({ TARGET_REPO: 'a/b', CYCLE_MINUTES: '5', MAX_CYCLES: '2', RUN_HOURS: '8' })).toMatchObject({ cycleMinutes: 5, maxCycles: 2, runHours: 8 });
     expect(() => loadConfig({})).toThrow(/TARGET_REPO/);
+    expect(loadConfig({ TARGET_REPO: 'a/b', MORNING_WEBHOOK_URL: ' https://example.test/hook ' }).morningWebhookUrl).toBe('https://example.test/hook');
+    expect(loadConfig({ TARGET_REPO: 'a/b', MORNING_WEBHOOK_URL: '' }).morningWebhookUrl).toBeUndefined();
     expect(() => loadConfig({ TARGET_REPO: 'a/b', CYCLE_MINUTES: 'soon' })).toThrow(/CYCLE_MINUTES/);
   });
 });

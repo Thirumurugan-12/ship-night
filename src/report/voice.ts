@@ -68,6 +68,10 @@ function problemSentence(problem: Problem, record: ShiftRecord): string | null {
       const count = problem.groups.reduce((sum, group) => sum + group.count, 0);
       return `There ${count === 1 ? 'was' : 'were'} ${numberWords(count)} ${problem.level}${count === 1 ? '' : 's'} in the log; the dashboard has them.`;
     }
+    case 'plug':
+      return problem.transcripts.at(-1)?.verdict === 'PASS'
+        ? 'The pull-the-plug count failed at first, then passed after the fix.'
+        : 'The pull-the-plug count failed, and nothing has passed it since.';
   }
 }
 
@@ -105,7 +109,7 @@ function sentences(record: ShiftRecord): Sentence[] {
   if (kill) {
     out.push({ text: kill, priority: 1 });
   }
-  const priorities: Record<Problem['kind'], number> = { kill: 1, slow: 1, gaps: 1, refused: 2, timeouts: 2, unfinished: 3, issues: 4 };
+  const priorities: Record<Problem['kind'], number> = { kill: 1, slow: 1, gaps: 1, refused: 2, timeouts: 2, unfinished: 3, issues: 4, plug: 2 };
   let slowSeen = false;
   for (const problem of record.problems) {
     const text = problemSentence(problem, record);

@@ -5,6 +5,7 @@
  * types, so `node scripts/report.ts` runs it under Node's type stripping without a build.
  */
 import type { ChangeLevel } from '../classification.js';
+import type { PlugTranscript } from '../verify/runlog.ts';
 
 export type Bump = 'major' | 'minor' | 'patch' | 'none';
 
@@ -139,7 +140,9 @@ export type Problem =
   | { kind: 'gaps'; gaps: HeartbeatGap[]; longest: HeartbeatGap }
   | { kind: 'timeouts'; count: number; example: string }
   | { kind: 'unfinished'; version: string; prNumber: number | null; attempts: number }
-  | { kind: 'issues'; level: 'error' | 'warning'; groups: { count: number; example: string }[] };
+  | { kind: 'issues'; level: 'error' | 'warning'; groups: { count: number; example: string }[] }
+  /** The plug script's counts (transcript-*.txt), in order, when at least one printed FAIL. */
+  | { kind: 'plug'; transcripts: PlugTranscript[] };
 
 export interface ShiftCounts {
   shipped: number;

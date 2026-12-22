@@ -72,6 +72,7 @@ async function buildCrew(config: Config, ledger: Ledger, logger: Logger): Promis
       baseBranch: config.baseBranch,
       testCommand: config.testCommand,
       analysisTimeoutMs: config.analysisTimeoutMinutes * 60_000,
+      morningWebhookUrl: config.morningWebhookUrl,
     },
     {
       github,

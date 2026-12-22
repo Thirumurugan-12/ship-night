@@ -1,6 +1,9 @@
 /**
  * Turns a run folder (night-shift.jsonl, supervisor.log, run-<ts>/{plan,draft,pr,proof,ship}.json)
  * into one ShiftRecord. Pure parsing helpers are exported for tests; `loadShift` does the I/O.
+ * A hand-run plug test has no supervisor.log: its kill is the crew's own `fault injection: SIGKILL
+ * after remote <effect>` line, its restart the next `process started` / `resumed vX.Y.Z at step N
+ * of 8`, and its transcript-*.txt files hold the plug script's counts.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, join } from 'node:path';
@@ -10,6 +13,7 @@ import type { Plan, PlanPr } from '../agents/scout.js';
 import type { OpenedPr, ShipOutcome } from '../agents/shipper.js';
 import type { ChangeLevel } from '../classification.js';
 import { isRecord, numberField, stringField } from '../json.ts';
+import { readTranscripts, type PlugTranscript } from '../verify/runlog.ts';
 import {
   GAP_GRACE_MS,
   HEARTBEAT_MS,
@@ -410,7 +414,8 @@ export function findRestarts(events: readonly ShiftEvent[], supervisor: readonly
   }
   return spans.slice(1).map((span) => {
     const started = span.events.find((event) => event.message === 'process started') ?? span.events[0];
-    const resumed = span.events.find((event) => event.message.startsWith('resumed ') || event.message.startsWith('took over'));
+    // What it picked up beats how it got the lock: `resumed v2.1.2 at step 7 of 8` over `took over a stale lock`.
+    const resumed = span.events.find((event) => event.message.startsWith('resumed ')) ?? span.events.find((event) => event.message.startsWith('took over'));
     return { at: started?.ts ?? iso(span.start), resumed: resumed?.message ?? null };
   });
 }
@@ -493,8 +498,18 @@ export function findRisks(releases: readonly ReleaseRecord[]): Risk[] {
     .map((item) => item.risk);
 }
 
-export function findProblems(record: Omit<ShiftRecord, 'problems' | 'risks' | 'counts'>): Problem[] {
+/** The plug script's counts, when one of them printed FAIL: worth saying even if a later one passed. */
+export function plugProblem(transcripts: readonly PlugTranscript[]): Problem | null {
+  const counted = transcripts.filter((transcript) => transcript.verdict !== null);
+  return counted.some((transcript) => transcript.verdict === 'FAIL') ? { kind: 'plug', transcripts: counted } : null;
+}
+
+export function findProblems(record: Omit<ShiftRecord, 'problems' | 'risks' | 'counts'>, transcripts: readonly PlugTranscript[] = []): Problem[] {
   const problems: Problem[] = record.kills.length > 0 ? [{ kind: 'kill', kills: record.kills }] : [];
+  const plug = plugProblem(transcripts);
+  if (plug) {
+    problems.push(plug);
+  }
   for (const release of record.releases) {
     for (const reason of release.refusals) {
       problems.push({ kind: 'refused', version: release.version, reason, shippedLater: release.status === 'shipped' });
@@ -523,9 +538,11 @@ export function findProblems(record: Omit<ShiftRecord, 'problems' | 'risks' | 'c
   if (errors.length > 0) {
     problems.push({ kind: 'issues', level: 'error', groups: groupIssues(errors) });
   }
-  // Retries are reported as timeouts and fault-injected kills as kills.
+  // Retries are reported as timeouts and fault-injected kills as kills (with the announcement that armed them).
   const isFaultKill = (issue: EventIssue): boolean => issue.status === 'fault' && /SIGKILL/.test(issue.message) && !/ACTIVE/.test(issue.message);
-  const warnings = record.issues.filter((issue) => issue.level === 'warning' && issue.status !== 'retry' && !isFaultKill(issue));
+  const injected = record.issues.some(isFaultKill);
+  const isFaultArmed = (issue: EventIssue): boolean => injected && issue.status === 'fault' && /^FAULT INJECTION ACTIVE/.test(issue.message);
+  const warnings = record.issues.filter((issue) => issue.level === 'warning' && issue.status !== 'retry' && !isFaultKill(issue) && !isFaultArmed(issue));
   if (warnings.length > 0) {
     problems.push({ kind: 'issues', level: 'warning', groups: groupIssues(warnings) });
   }
@@ -537,6 +554,8 @@ export interface ShiftSources {
   events: ShiftEvent[];
   supervisor: SupervisorLine[];
   folders: RunFolder[];
+  /** `transcript-*.txt` of a hand-run `scripts/pull-the-plug.sh`, recounts last. */
+  transcripts?: PlugTranscript[];
 }
 
 /** Assembles the record from already-parsed sources. */
@@ -581,7 +600,7 @@ export function buildShift(sources: ShiftSources): ShiftRecord {
       githubTimeouts: issues.filter((issue) => issue.status === 'retry' && /timed out/i.test(issue.message)).length,
     },
     risks,
-    problems: findProblems(base),
+    problems: findProblems(base, sources.transcripts),
   };
 }
 
@@ -598,5 +617,6 @@ export function loadShift(dir: string): ShiftRecord {
     events: parseEvents(readFileSync(jsonl, 'utf8')),
     supervisor: parseSupervisorLog(readText(join(dir, 'supervisor.log'))),
     folders: readRunFolders(dir),
+    transcripts: readTranscripts(dir),
   });
 }

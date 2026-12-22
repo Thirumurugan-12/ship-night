@@ -7,7 +7,7 @@ import { placementText, problemText, problemTitle } from '../../src/report/narra
 import type { Kill } from '../../src/report/record.js';
 import { numberWords, spokenClock, spokenDuration, spokenUsd, spokenVersion } from '../../src/report/speech.js';
 import { ordinalWords } from '../../src/report/voice.js';
-import { renderAll, REPORT_FILES, writeReport } from '../../src/report/write.js';
+import { publishDashboard, renderAll, REPORT_FILES, writeReport } from '../../src/report/write.js';
 import { SIX_HOUR_RUN, sixHour } from './runs.js';
 
 describe('speech', () => {
@@ -103,5 +103,7 @@ describe('writeReport', () => {
       expect(readFileSync(join(run, 'report', file), 'utf8')).toBe(rendered[file]);
     }
     expect(() => JSON.parse(rendered['slack.json']) as unknown).not.toThrow();
+    const published = publishDashboard(written, join(dir, 'docs', 'morning-brief.html'));
+    expect(readFileSync(published, 'utf8')).toBe(rendered['dashboard.html']);
   });
 });

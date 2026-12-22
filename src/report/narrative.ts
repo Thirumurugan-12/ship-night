@@ -1,5 +1,6 @@
 /** Written sentences for the risky and "what went wrong" items, shared by the text-based formats. */
 import { bumpName, clock, formatDuration, plural, usd } from './format.ts';
+import type { PlugTranscript } from '../verify/runlog.ts';
 import type { Kill, Placement, Problem, Risk, ShiftRecord } from './record.ts';
 
 export function headline(record: ShiftRecord): string {
@@ -90,7 +91,33 @@ export function problemText(problem: Problem): string {
       const groups = problem.groups.map((group) => `${group.count > 1 ? `${group.count}× ` : ''}"${group.example}"`).join('; ');
       return `${plural(problem.groups.reduce((sum, group) => sum + group.count, 0), problem.level)} in the log: ${groups}.`;
     }
+    case 'plug':
+      return plugText(problem.transcripts);
   }
+}
+
+const plugCounts = (transcript: PlugTranscript): string =>
+  transcript.counts.length > 0 ? transcript.counts.map((count) => `${count.label} ${count.value}`).join(', ') : 'no counts';
+
+const releasePrs = (transcript: PlugTranscript): number => transcript.counts.find((count) => count.label === 'release PRs')?.value ?? 0;
+
+/** The plug script's verdicts: the first FAIL, why it was wrong when a later recount says so, and the final word. */
+export function plugText(transcripts: readonly PlugTranscript[]): string {
+  const failed = transcripts.find((transcript) => transcript.verdict === 'FAIL');
+  const final = transcripts.at(-1);
+  if (!failed || !final) {
+    return 'The plug script printed no FAIL.';
+  }
+  const what = `${failed.release ? `${failed.release}: ` : ''}${plugCounts(failed)}`;
+  if (final.verdict !== 'PASS') {
+    return `The plug script printed FAIL (${what}) in ${failed.name} and has not passed since; the last count, in ${final.name}, says ${plugCounts(final)}.`;
+  }
+  // The recount names the PRs it left out; when the FAIL counted exactly that many more, those were the extra ones.
+  const stale = final.ignored.flatMap((line) => (/history was rewritten/.test(line) ? [/^ignored PR (#\d+)/.exec(line)?.[1] ?? ''] : [])).filter(Boolean);
+  const why = stale.length > 0 && releasePrs(failed) - releasePrs(final) === stale.length
+    ? `: it counted stale PR ${stale.join(', ')} from rewritten history as a second release PR`
+    : '';
+  return `The plug script first printed FAIL (${what}) in ${failed.name}${why}. After the fix it passes: PASS (${plugCounts(final)}) in ${final.name}. kill -9 duplicated nothing.`;
 }
 
 /** Short title for a problem, for lists that show a label before the sentence. */
@@ -103,6 +130,7 @@ export function problemTitle(problem: Problem): string {
     timeouts: 'GitHub timeouts',
     unfinished: 'Unfinished',
     issues: problem.kind === 'issues' && problem.level === 'error' ? 'Errors' : 'Warnings',
+    plug: 'Plug check',
   };
   return titles[problem.kind];
 }

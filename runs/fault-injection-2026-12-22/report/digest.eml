@@ -1,0 +1,119 @@
+From: Ship Night <ship-night@localhost>
+To: team@localhost
+Subject: Ship Night 2026-12-22: 1 release shipped, 3 problems
+Date: Tue, 22 Dec 2026 15:53:43 +0000
+Message-ID: <ship-night.fault-injection-2026-12-22@localhost>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ship-night_faultinjection20261222_alt"
+
+This is a multipart message in MIME format.
+--=_ship-night_faultinjection20261222_alt
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Ship Night morning report for Thirumurugan-12/ufo
+2026-12-22 15:51 =E2=86=92 15:53 UTC (2 min)
+1 shipped =C2=B7 0 refused =C2=B7 6 PRs =C2=B7 0 labels overruled =C2=B7 1 =
+kill =C2=B7 1 restart =C2=B7 Tirion $0.20
+
+1 release shipped: v2.1.2; 3 things went wrong.
+
+RELEASES
+- v2.1.2 shipped (from v2.1.1), 6 PRs (#96=E2=80=93#101), label said patch,=
+ code said patch
+  gate OK, tests pass, 2 min
+  PR #102 https://github.com/Thirumurugan-12/ufo/pull/102
+  draft release https://github.com/Thirumurugan-12/ufo/releases/tag/untagge=
+d-46f5c1ebcab3d4eaa498
+
+RISKY
+- Labels and code agreed on every PR.
+
+WHAT WENT WRONG
+- Kill: Killed at 15:53 UTC (fault injection: SIGKILL after remote merge, b=
+efore the ledger write), during v2.1.2 at shipper.merge_tag_release. It was=
+ back 3 s later.
+- Plug check: The plug script first printed FAIL (v2.1.2: release PRs 2, ta=
+gs 1, releases 1) in transcript-plug-after-merge.txt: it counted stale PR #=
+50 from rewritten history as a second release PR. After the fix it passes: =
+PASS (release PRs 1, tags 1, releases 1) in transcript-plug-check.txt. kill=
+ -9 duplicated nothing.
+- Warnings: 1 warning in the log: "ignoring merged PR #50: its merge commit=
+ is no longer on main (history was rewritten)".
+
+Tirion: 1 session, $0.20, 21 s of work.
+Full report: runs/fault-injection-2026-12-22/report/dashboard.html
+
+--=_ship-night_faultinjection20261222_alt
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!doctype html>
+<html lang=3D"en"><head><meta charset=3D"utf-8"><meta name=3D"viewport" con=
+tent=3D"width=3Ddevice-width,initial-scale=3D1"><title>Ship Night 2026-12-2=
+2: 1 release shipped, 3 problems</title></head>
+<body style=3D"margin:0;padding:24px;background:#0D141D;color:#E6EDF3;font:=
+15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif"=
+><div style=3D"max-width:720px;margin:0 auto">
+<p style=3D"color:#8B98A5;margin:0">Ship Night =C2=B7 Thirumurugan-12/ufo</=
+p>
+<h1 style=3D"font-size:20px;margin:4px 0">1 release shipped: v2.1.2; 3 thin=
+gs went wrong.</h1>
+<p style=3D"color:#8B98A5;margin:0">2026-12-22 15:51 =E2=86=92 15:53 UTC (2=
+ min)<br>1 shipped =C2=B7 0 refused =C2=B7 6 PRs =C2=B7 0 labels overruled =
+=C2=B7 1 kill =C2=B7 1 restart =C2=B7 Tirion $0.20</p>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">Releases</h2>
+<table style=3D"border-collapse:collapse;width:100%;font-size:14px"><thead>=
+<tr><th style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align=
+:left;vertical-align:top;color:#8B98A5;font-weight:500">Version</th><th sty=
+le=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;verti=
+cal-align:top;color:#8B98A5;font-weight:500">Status</th><th style=3D"paddin=
+g:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:to=
+p;color:#8B98A5;font-weight:500">PRs</th><th style=3D"padding:6px 8px;borde=
+r-bottom:1px solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5=
+;font-weight:500">Label / code</th><th style=3D"padding:6px 8px;border-bott=
+om:1px solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5;font-=
+weight:500">Gate / tests</th><th style=3D"padding:6px 8px;border-bottom:1px=
+ solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5;font-weight=
+:500">PR</th><th style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;t=
+ext-align:left;vertical-align:top;color:#8B98A5;font-weight:500">Release</t=
+h></tr></thead><tbody><tr><td style=3D"padding:6px 8px;border-bottom:1px so=
+lid #1E2A38;text-align:left;vertical-align:top"><span style=3D"font-family:=
+ui-monospace,Menlo,Consolas,monospace">v2.1.2</span></td><td style=3D"paddi=
+ng:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:t=
+op">shipped</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A3=
+8;text-align:left;vertical-align:top">#96=E2=80=93#101 (6)</td><td style=3D=
+"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-a=
+lign:top">patch / patch</td><td style=3D"padding:6px 8px;border-bottom:1px =
+solid #1E2A38;text-align:left;vertical-align:top">OK / pass</td><td style=
+=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertica=
+l-align:top"><a href=3D"https://github.com/Thirumurugan-12/ufo/pull/102" st=
+yle=3D"color:#E6EDF3">#102</a></td><td style=3D"padding:6px 8px;border-bott=
+om:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"https:/=
+/github.com/Thirumurugan-12/ufo/releases/tag/untagged-46f5c1ebcab3d4eaa498"=
+ style=3D"color:#E6EDF3">draft</a></td></tr></tbody></table>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">Risky</h2>
+<ul style=3D"padding-left:18px;margin:0"><li style=3D"margin:0 0 6px">Label=
+s and code agreed on every PR.</li></ul>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">What went wrong</h2>
+<ul style=3D"padding-left:18px;margin:0"><li style=3D"margin:0 0 6px"><b>Ki=
+ll:</b> Killed at 15:53 UTC (fault injection: SIGKILL after remote merge, b=
+efore the ledger write), during v2.1.2 at shipper.merge_tag_release. It was=
+ back 3 s later.</li><li style=3D"margin:0 0 6px"><b>Plug check:</b> The pl=
+ug script first printed FAIL (v2.1.2: release PRs 2, tags 1, releases 1) in=
+ transcript-plug-after-merge.txt: it counted stale PR #50 from rewritten hi=
+story as a second release PR. After the fix it passes: PASS (release PRs 1,=
+ tags 1, releases 1) in transcript-plug-check.txt. kill -9 duplicated nothi=
+ng.</li><li style=3D"margin:0 0 6px"><b>Warnings:</b> 1 warning in the log:=
+ &quot;ignoring merged PR #50: its merge commit is no longer on main (histo=
+ry was rewritten)&quot;.</li></ul>
+<p>Tirion: 1 session, $0.20, 21 s of work. Total <b>$0.20</b>.</p>
+<p style=3D"color:#8B98A5;font-size:12px"><a href=3D"https://github.com/Thi=
+rumurugan-12/ufo/releases" style=3D"color:#E6EDF3">All releases</a> =C2=B7 =
+Full report: runs/fault-injection-2026-12-22/report/dashboard.html</p>
+</div></body></html>
+
+--=_ship-night_faultinjection20261222_alt--

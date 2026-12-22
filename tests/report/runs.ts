@@ -5,6 +5,8 @@ import type { ShiftRecord } from '../../src/report/record.js';
 /** The two real run folders the report is built from. */
 export const SIX_HOUR_RUN = join(import.meta.dirname, '../../runs/6h-run-2026-12-21');
 export const DRY_RUN = join(import.meta.dirname, '../../runs/dry-run-2026-12-20');
+/** A single release with a deliberate kill -9 after the merge, run by hand with scripts/pull-the-plug.sh. */
+export const FAULT_RUN = join(import.meta.dirname, '../../runs/fault-injection-2026-12-22');
 
 export const sixHour = (): ShiftRecord => loadShift(SIX_HOUR_RUN);
 export const dryRun = (): ShiftRecord => loadShift(DRY_RUN);

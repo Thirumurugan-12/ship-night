@@ -1,3 +1,5 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   bumpLevel,
@@ -10,11 +12,12 @@ import {
   levelOf,
   releaseIdOf,
   runChecks,
+  selectRuns,
   versionOf,
   type CheckResult,
 } from '../../src/verify/checks.js';
 import { loadRun } from '../../src/verify/runlog.js';
-import { at, ev, goodEvents, GOOD_SUPERVISOR, plan, proof, ship, writeRun, type Event, type RunFixture } from './fixture.js';
+import { at, ev, goodEvents, GOOD_BRIEF, GOOD_SUPERVISOR, plan, proof, ship, writeRun, type Event, type RunFixture } from './fixture.js';
 
 function results(name: string, fixture: RunFixture = {}): Map<string, CheckResult> {
   return new Map(runChecks(loadRun(writeRun(name, fixture))).map((result) => [result.check, result]));
@@ -156,6 +159,69 @@ describe('pull the plug', () => {
   });
 });
 
+describe('pull the plug from transcripts (no supervisor log)', () => {
+  const RELEASE = 'owner/repo@v2.0.0';
+  const KILL = 'fault injection: SIGKILL after remote merge, before the ledger write';
+  const plugEvents = (resumed = 'resumed v2.0.0 at step 7 of 8 (shipper.merge_tag_release)', restart = true): Event[] => [
+    ev(0, { status: 'fault', message: 'FAULT INJECTION ACTIVE (SHIP_NIGHT_FAULT_INJECTION=1): SIGKILL after the remote merge' }),
+    ev(0, { message: 'process started' }),
+    ev(1, { release_id: RELEASE, agent: 'shipper', step: 'shipper.merge_tag_release', step_no: 7, status: 'running', message: '7 of 8 started' }),
+    ev(1.1, { status: 'fault', message: KILL }),
+    ...(restart ? [ev(1.2, { message: 'process started' }), ev(1.2, { message: resumed })] : []),
+  ];
+  const transcript = (command: string, verdict: string, prs: number, extra = ''): string =>
+    [`$ ${command}`, '--- owner/repo v2.0.0 (shipped) ---', `release PRs      ${prs}`, 'tags             1', 'releases         1', extra, `pull-the-plug: ${verdict}, see the log`, ''].join('\n');
+  const files = (after: string, check?: string): Record<string, string> => ({
+    'pull-the-plug.out': `ship-night: ${KILL}\n`,
+    'transcript-plug-after-merge.txt': after,
+    ...(check === undefined ? {} : { 'transcript-plug-check.txt': check }),
+  });
+  const plug = (fixture: RunFixture): CheckResult => result('pull-the-plug', { supervisor: null, ...fixture });
+
+  it('passes a kill, a restart that resumed the same release and a final PASS count, naming the earlier FAIL', () => {
+    const found = plug({
+      events: plugEvents(),
+      files: files(
+        transcript('scripts/pull-the-plug.sh --after merge', 'FAIL', 2),
+        transcript('scripts/pull-the-plug.sh --check', 'PASS', 1, 'ignored PR #5: merged 2026-12-20, its merge commit is no longer on main'),
+      ),
+    });
+    expect(found).toEqual({
+      run: '6h-fixture',
+      check: 'pull-the-plug',
+      verdict: 'PASS',
+      evidence:
+        'effect merge: SIGKILL after the remote merge at 2026-12-21T00:01:06Z during v2.0.0 (shipper.merge_tag_release); ' +
+        'restarted 6 s later, resumed v2.0.0 at step 7 of 8 (shipper.merge_tag_release); ' +
+        'final count PASS in transcript-plug-check.txt: release PRs 1, tags 1, releases 1; ' +
+        'earlier: FAIL in transcript-plug-after-merge.txt (release PRs 2, tags 1, releases 1)',
+    });
+  });
+
+  it('fails when the final count failed or no transcript printed one', () => {
+    expect(plug({ events: plugEvents(), files: files(transcript('scripts/pull-the-plug.sh --after merge', 'FAIL', 2)) })).toMatchObject({
+      verdict: 'FAIL',
+      evidence: expect.stringContaining('final count FAIL in transcript-plug-after-merge.txt: release PRs 2') as string,
+    });
+    expect(plug({ events: plugEvents(), files: files('$ scripts/pull-the-plug.sh --after merge\n') }).evidence).toMatch(/no transcript printed a PASS or FAIL count$/);
+  });
+
+  it('fails without the kill, without a restart, or when another release resumed', () => {
+    const ok = files(transcript('scripts/pull-the-plug.sh --check', 'PASS', 1));
+    expect(plug({ events: plugEvents().filter((event) => event.message !== KILL), files: ok }).evidence).toBe('no "fault injection: SIGKILL" kill in night-shift.jsonl');
+    expect(plug({ events: plugEvents(undefined, false), files: ok }).evidence).toMatch(/: never restarted$/);
+    expect(plug({ events: plugEvents('resumed v9.0.0 at step 2 of 8 (drafter.branch)'), files: ok })).toMatchObject({
+      verdict: 'FAIL',
+      evidence: expect.stringContaining('"resumed v9.0.0 at step 2 of 8 (drafter.branch)" is another release') as string,
+    });
+    expect(plug({ events: plugEvents('heartbeat'), files: ok }).evidence).toMatch(/never resumed v2\.0\.0$/);
+  });
+
+  it('still skips with pull-the-plug.out but no transcripts', () => {
+    expect(plug({ events: plugEvents(), files: { 'pull-the-plug.out': KILL } })).toMatchObject({ verdict: 'SKIP', evidence: 'no supervisor.log' });
+  });
+});
+
 describe('no duplicates', () => {
   it('fails a second PR, tag or release for one version', () => {
     const events = [
@@ -268,7 +334,49 @@ describe('morning brief agrees', () => {
     const found = result('brief-agrees', { brief: '## Shipping\n- **v2.1.0** from v2.0.0\n' });
     expect(found).toMatchObject({
       verdict: 'FAIL',
-      evidence: 'in the brief but not shipped in the events: v2.1.0; shipped in the events but not in the brief: v2.0.0',
+      evidence: 'in the brief but not shipped in the events or before them: v2.1.0; shipped in the events but not in the brief: v2.0.0',
+    });
+  });
+
+  it('accepts an extra version the plans name as their base tag', () => {
+    const brief = `${GOOD_BRIEF}\n`.replace('## Risky', '- **v1.0.0** from v0.9.0, 1 PR(s)\n## Risky');
+    expect(result('brief-agrees', { brief })).toMatchObject({
+      verdict: 'PASS',
+      evidence: "1 version(s) shipped in the events, all under Shipping: v2.0.0; also listed: v1.0.0 (shipped in an earlier run; base tag of this folder's v2.0.0 plan)",
+    });
+  });
+
+  it('accepts an extra version an earlier sibling run folder shipped, but not a later one', () => {
+    const dir = writeRun('fault-fixture', { brief: GOOD_BRIEF.replace('## Risky', '- **v1.9.0** from v1.8.0\n## Risky') });
+    const shipped = (minutes: number): string =>
+      `${JSON.stringify(ev(minutes, { release_id: 'owner/repo@v1.9.0', step: 'shipper.merge_tag_release', status: 'done', detail: { verdict: 'shipped' } }))}\n`;
+    const sibling = (name: string, minutes: number): void => {
+      mkdirSync(join(dirname(dir), name));
+      writeFileSync(join(dirname(dir), name, 'night-shift.jsonl'), shipped(minutes));
+    };
+    sibling('later-run', 500);
+    const later = runChecks(loadRun(dir)).find((r) => r.check === 'brief-agrees');
+    expect(later).toMatchObject({ verdict: 'FAIL', evidence: 'in the brief but not shipped in the events or before them: v1.9.0' });
+    sibling('earlier-run', -60);
+    const earlier = runChecks(loadRun(dir)).find((r) => r.check === 'brief-agrees');
+    expect(earlier?.evidence).toBe(
+      '1 version(s) shipped in the events, all under Shipping: v2.0.0; also listed: v1.9.0 (shipped in an earlier run; earlier-run shipped it at 2026-12-20T23:00:00Z)',
+    );
+  });
+});
+
+describe('selectRuns', () => {
+  it('leaves out dry-run folders with one SKIP line each and keeps the rest in order', () => {
+    expect(selectRuns(['/x/runs/6h-run', '/x/runs/dry-run-2026-12-20/', 'runs/fault'])).toEqual({
+      check: ['/x/runs/6h-run', 'runs/fault'],
+      skipped: [
+        {
+          run: 'dry-run-2026-12-20',
+          check: 'folder',
+          verdict: 'SKIP',
+          evidence: 'dry run, hand-driven: run `npm run verify -- runs/dry-run-2026-12-20` to check it',
+        },
+      ],
     });
   });
 });

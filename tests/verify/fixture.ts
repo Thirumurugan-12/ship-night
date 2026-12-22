@@ -106,6 +106,8 @@ export interface RunFixture {
   supervisor?: string | null;
   brief?: string | null;
   attempts?: Record<string, Record<string, Event | string>>;
+  /** Extra files at the folder's top level, e.g. `pull-the-plug.out`. */
+  files?: Record<string, string>;
 }
 
 /** Writes a run folder under a fresh temp root and returns its path. Defaults to the clean run. */
@@ -124,6 +126,7 @@ export function writeRun(name: string, fixture: RunFixture = {}): string {
   const attempts = fixture.attempts ?? {
     'run-2026-12-21T00-00-06-000Z': { plan: plan(), pr: { number: 10 }, proof: proof(), ship: ship() },
   };
+  for (const [file, body] of Object.entries(fixture.files ?? {})) writeFileSync(join(dir, file), body);
   for (const [folder, files] of Object.entries(attempts)) {
     mkdirSync(join(dir, folder));
     for (const [kind, body] of Object.entries(files)) {

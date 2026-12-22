@@ -23,6 +23,7 @@ import { prepareBranch, pushBranch, writeChangelog, type BranchCheckout, type Dr
 import { prover, type Proof, type TestRunner } from './agents/prover.js';
 import { scout, type Plan } from './agents/scout.js';
 import { openReleasePr, shipRelease, type OpenedPr, type ShipOutcome, type ShipperDeps } from './agents/shipper.js';
+import { deliverBriefOnce, type FetchLike } from './brief/deliver.js';
 import { loadBriefData, writeMorningBrief } from './brief/morning.js';
 import { RefusedError } from './errors.js';
 import { writeJsonAtomic } from './fs/atomic.js';
@@ -66,6 +67,8 @@ export interface CrewConfig {
   networkRetry?: RetryPolicy;
   analysisTimeoutMs?: number;
   pollMs?: number;
+  /** MORNING_WEBHOOK_URL: the brief is POSTed here once per release. A secret, never logged. */
+  morningWebhookUrl?: string;
 }
 
 export interface CrewPorts {
@@ -78,6 +81,10 @@ export interface CrewPorts {
   logger: Logger;
   runTests?: TestRunner;
   now?: () => Date;
+  /** Delivers the morning brief (default: the global `fetch`). */
+  fetch?: FetchLike;
+  /** Pause before the one retry of a failed delivery (default 1 s). */
+  deliveryRetryDelayMs?: number;
 }
 
 export type CycleResult =
@@ -630,12 +637,40 @@ export class Crew {
     const outcome = this.detail<ShipOutcome>('shipper.merge_tag_release');
     const status: ReleaseStatus = outcome.verdict === 'shipped' ? 'shipped' : 'refused';
     // Written with the final status first, so a kill before the status write only means writing it again.
-    this.writeBrief({ releaseId: release.releaseId, status });
+    const markdown = this.writeBrief({ releaseId: release.releaseId, status });
     this.ports.ledger.setReleaseStatus(release.releaseId, status);
-    return { detail: { path: this.config.briefPath, status }, summary: `v${release.version} ${status}; morning brief at ${this.config.briefPath}` };
+    const delivery = await this.deliverBrief(release, markdown);
+    const delivered = delivery ? `; ${delivery}` : '';
+    return {
+      detail: { path: this.config.briefPath, status, ...(delivery ? { delivery } : {}) },
+      summary: `v${release.version} ${status}; morning brief at ${this.config.briefPath}${delivered}`,
+    };
   }
 
-  private writeBrief(override?: { releaseId: string; status: ReleaseStatus }): void {
+  /** POSTs the brief to MORNING_WEBHOOK_URL once per release; never throws, never logs the URL. */
+  private async deliverBrief(release: Release, markdown: string): Promise<string | undefined> {
+    const fetchImpl = this.ports.fetch ?? (globalThis.fetch as FetchLike);
+    const base = { agent: 'shipper', step: 'shipper.brief', stepNo: stepNo('shipper.brief'), releaseId: release.releaseId };
+    try {
+      return await deliverBriefOnce({
+        ledger: this.ports.ledger,
+        repo: this.config.repo,
+        version: release.version,
+        url: this.config.morningWebhookUrl,
+        markdown,
+        fetch: fetchImpl,
+        retryDelayMs: this.ports.deliveryRetryDelayMs,
+        log: (message, warning) => this.ports.logger.log({ ...base, message, ...(warning ? { status: 'warning' } : {}) }),
+      });
+    } catch (error) {
+      // Only the class: a message could carry the URL.
+      const outcome = `brief delivery failed: ${error instanceof Error ? error.name : 'error'}`;
+      this.ports.logger.log({ ...base, status: 'warning', message: `${outcome}; the release is not affected` });
+      return outcome;
+    }
+  }
+
+  private writeBrief(override?: { releaseId: string; status: ReleaseStatus }): string {
     const data = loadBriefData({
       ledger: this.ports.ledger,
       repo: this.config.repo,
@@ -646,6 +681,6 @@ export class Crew {
       const version = this.ports.ledger.getRelease(override.releaseId)?.version;
       data.releases = data.releases.map((release) => (release.version === version ? { ...release, status: override.status, currentStep: undefined } : release));
     }
-    writeMorningBrief(this.config.briefPath, data);
+    return writeMorningBrief(this.config.briefPath, data);
   }
 }

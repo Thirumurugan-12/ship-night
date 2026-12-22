@@ -34,6 +34,22 @@ describe('loadRun', () => {
   });
 });
 
+describe('the published fault-injection run', () => {
+  it('passes every check, the plug test from its transcripts', () => {
+    const run = loadRun(join(ROOT, 'runs', 'fault-injection-2026-12-22'));
+    expect(run.transcripts.map((transcript) => [transcript.name, transcript.verdict, transcript.recount])).toEqual([
+      ['transcript-plug-after-merge.txt', 'FAIL', false],
+      ['transcript-plug-check.txt', 'PASS', true],
+    ]);
+    expect(run.transcripts[1]?.ignored).toEqual([expect.stringMatching(/^ignored PR #50: .*history was rewritten/) as string]);
+    const results = runChecks(run);
+    expect(results.filter((r) => r.verdict !== 'PASS')).toEqual([]);
+    const byCheck = new Map(results.map((r) => [r.check, r.evidence]));
+    expect(byCheck.get('pull-the-plug')).toMatch(/^effect merge: .*resumed v2\.1\.2 at step 7 of 8 .*final count PASS in transcript-plug-check\.txt: release PRs 1, tags 1, releases 1/);
+    expect(byCheck.get('brief-agrees')).toContain('also listed: v2.1.1 (shipped in an earlier run;');
+  });
+});
+
 describe('discoverRuns', () => {
   it('lists folders that hold a night-shift.jsonl, sorted', () => {
     const root = mkdtempSync(join(tmpdir(), 'sn-verify-root-'));
@@ -61,6 +77,13 @@ describe('the published 6-hour run', () => {
     const out = execFileSync(process.execPath, [join(ROOT, 'scripts', 'verify.ts'), SIX_HOUR_RUN], { encoding: 'utf8' });
     expect(out.trim().split('\n')).toHaveLength(7);
     expect(out).not.toMatch(/^(FAIL|SKIP)/m);
+  });
+
+  it('checks every folder but the dry runs when given no arguments, and exits 0', () => {
+    const child = spawnSync(process.execPath, [join(ROOT, 'scripts', 'verify.ts')], { encoding: 'utf8' });
+    expect(child.status).toBe(0);
+    expect(child.stdout).toContain('SKIP  dry-run-2026-12-20  folder  dry run, hand-driven: run `npm run verify -- runs/dry-run-2026-12-20` to check it');
+    expect(child.stdout).not.toMatch(/^(FAIL|SKIP) {2}(?!dry-run).*$/m);
   });
 
   it('exits 1 when a check fails', () => {

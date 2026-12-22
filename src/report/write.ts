@@ -1,6 +1,6 @@
 /** Loads one run folder and writes every report format into `<run>/report/`, all from the same record. */
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { renderDashboard } from './dashboard.ts';
 import { renderDiscord } from './discord.ts';
 import { renderEmail } from './email.ts';
@@ -26,6 +26,13 @@ export interface WrittenReport {
   record: ShiftRecord;
   dir: string;
   files: string[];
+}
+
+/** Copies the written dashboard (one self-contained page) to `dest`, e.g. `docs/morning-brief.html`. */
+export function publishDashboard(written: WrittenReport, dest: string): string {
+  mkdirSync(dirname(dest), { recursive: true });
+  copyFileSync(join(written.dir, 'dashboard.html'), dest);
+  return dest;
 }
 
 export function writeReport(runDir: string): WrittenReport {
