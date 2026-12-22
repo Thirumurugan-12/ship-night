@@ -1,0 +1,237 @@
+From: Ship Night <ship-night@localhost>
+To: team@localhost
+Subject: Ship Night 2026-12-21: 6 releases shipped, 4 problems
+Date: Mon, 21 Dec 2026 15:55:30 +0000
+Message-ID: <ship-night.6h-run-2026-12-21@localhost>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ship-night_6hrun20261221_alt"
+
+This is a multipart message in MIME format.
+--=_ship-night_6hrun20261221_alt
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Ship Night morning report for Thirumurugan-12/ufo
+2026-12-21 09:29 =E2=86=92 15:55 UTC (6 h 26 min)
+6 shipped =C2=B7 0 refused =C2=B7 38 PRs =C2=B7 2 labels overruled =C2=B7 1=
+ kill =C2=B7 1 restart =C2=B7 Tirion $1.28
+
+6 releases shipped: v1.5.5, v1.5.6, v1.6.0, v2.0.0, v2.1.0, v2.1.1; 4 thing=
+s went wrong.
+
+RELEASES
+- v1.5.5 shipped (from v1.5.4), 24 PRs (#52=E2=80=93#75), label said patch,=
+ code said patch
+  gate OK, tests pass, 1 min
+  PR #76 https://github.com/Thirumurugan-12/ufo/pull/76
+  draft release https://github.com/Thirumurugan-12/ufo/releases/tag/untagge=
+d-bfe97cbb176543540556
+- v1.5.6 shipped (from v1.5.5), 1 PR (#77), label said patch, code said pat=
+ch
+  gate OK, tests pass, 1 min
+  PR #78 https://github.com/Thirumurugan-12/ufo/pull/78
+  draft release https://github.com/Thirumurugan-12/ufo/releases/tag/untagge=
+d-34d9a98ba3376d405dae
+- v1.6.0 shipped (from v1.5.6), 1 PR (#79), label said minor, code said min=
+or
+  gate OK, tests pass, 1 min
+  PR #80 https://github.com/Thirumurugan-12/ufo/pull/80
+  draft release https://github.com/Thirumurugan-12/ufo/releases/tag/untagge=
+d-f6d3000e2f97bcc107d0
+- v2.0.0 shipped (from v1.6.0), 2 PRs (#81=E2=80=93#82), label said patch, =
+code said major (OVERRULED)
+  gate OK, tests pass, 1 min
+  PR #83 https://github.com/Thirumurugan-12/ufo/pull/83
+  draft release https://github.com/Thirumurugan-12/ufo/releases/tag/untagge=
+d-a6ddae2fa72bcb51d3e9
+- v2.1.0 shipped (from v2.0.0), 8 PRs (#84=E2=80=93#91), label said patch, =
+code said minor (OVERRULED)
+  gate OK, tests pass, 1 min
+  PR #92 https://github.com/Thirumurugan-12/ufo/pull/92
+  draft release https://github.com/Thirumurugan-12/ufo/releases/tag/untagge=
+d-f57aec74c256ac15c93d
+- v2.1.1 shipped (from v2.1.0), 2 PRs (#93=E2=80=93#94), label said patch, =
+code said patch
+  gate OK, tests pass, 55 min
+  PR #95 https://github.com/Thirumurugan-12/ufo/pull/95
+  draft release https://github.com/Thirumurugan-12/ufo/releases/tag/untagge=
+d-02b8ae26a63d847ccafa
+
+RISKY
+- v2.0.0: PR #81 "fix: tidy query helpers" was labelled fix, but the code r=
+emoves `encodeQueryItem`, adds `encodeQueryEntry`: breaking. The label impl=
+ied patch; shipped as major.
+- v2.1.0: PR #91 "fix: fix `parsePath` return type (#293)" was labelled fix=
+, but the code changes `parsePath`, adds `ParsedPath`: feature. The label i=
+mplied patch; shipped as minor.
+
+WHAT WENT WRONG
+- Kill: Killed at 12:54 UTC (scheduled kill -9 of the crew (pull-the-plug))=
+, between releases, after v2.0.0 shipped and before v2.1.0 started. Nothing=
+ was half-done. It was back 16 s later.
+- Slow release: v2.1.1 took 55 min (a typical release took 1 min). 2 GitHub=
+ requests timed out and had to be retried. Slowest steps: shipper.merge_tag=
+_release 21 min, scout.plan 18 min, prover.verify 16 min.
+- Heartbeat gaps: Heartbeat gaps: the log went quiet for up to 17 min (15:0=
+0=E2=80=9315:17 UTC, during v2.1.1); 5 gaps longer than the 10-minute heart=
+beat.
+- Warnings: 4 warnings in the log: 4=C3=97 "ignoring merged PR #28, #51, #4=
+0, #43: its merge commit is no longer on main (history was rewritten)".
+
+Tirion: 6 sessions, $1.28, 2 min of work.
+Full report: runs/6h-run-2026-12-21/report/dashboard.html
+
+--=_ship-night_6hrun20261221_alt
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!doctype html>
+<html lang=3D"en"><head><meta charset=3D"utf-8"><meta name=3D"viewport" con=
+tent=3D"width=3Ddevice-width,initial-scale=3D1"><title>Ship Night 2026-12-2=
+1: 6 releases shipped, 4 problems</title></head>
+<body style=3D"margin:0;padding:24px;background:#0D141D;color:#E6EDF3;font:=
+15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif"=
+><div style=3D"max-width:720px;margin:0 auto">
+<p style=3D"color:#8B98A5;margin:0">Ship Night =C2=B7 Thirumurugan-12/ufo</=
+p>
+<h1 style=3D"font-size:20px;margin:4px 0">6 releases shipped: v1.5.5, v1.5.=
+6, v1.6.0, v2.0.0, v2.1.0, v2.1.1; 4 things went wrong.</h1>
+<p style=3D"color:#8B98A5;margin:0">2026-12-21 09:29 =E2=86=92 15:55 UTC (6=
+ h 26 min)<br>6 shipped =C2=B7 0 refused =C2=B7 38 PRs =C2=B7 2 labels over=
+ruled =C2=B7 1 kill =C2=B7 1 restart =C2=B7 Tirion $1.28</p>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">Releases</h2>
+<table style=3D"border-collapse:collapse;width:100%;font-size:14px"><thead>=
+<tr><th style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align=
+:left;vertical-align:top;color:#8B98A5;font-weight:500">Version</th><th sty=
+le=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;verti=
+cal-align:top;color:#8B98A5;font-weight:500">Status</th><th style=3D"paddin=
+g:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:to=
+p;color:#8B98A5;font-weight:500">PRs</th><th style=3D"padding:6px 8px;borde=
+r-bottom:1px solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5=
+;font-weight:500">Label / code</th><th style=3D"padding:6px 8px;border-bott=
+om:1px solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5;font-=
+weight:500">Gate / tests</th><th style=3D"padding:6px 8px;border-bottom:1px=
+ solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5;font-weight=
+:500">PR</th><th style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;t=
+ext-align:left;vertical-align:top;color:#8B98A5;font-weight:500">Release</t=
+h></tr></thead><tbody><tr><td style=3D"padding:6px 8px;border-bottom:1px so=
+lid #1E2A38;text-align:left;vertical-align:top"><span style=3D"font-family:=
+ui-monospace,Menlo,Consolas,monospace">v1.5.5</span></td><td style=3D"paddi=
+ng:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:t=
+op">shipped</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A3=
+8;text-align:left;vertical-align:top">#52=E2=80=93#75 (24)</td><td style=3D=
+"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-a=
+lign:top">patch / patch</td><td style=3D"padding:6px 8px;border-bottom:1px =
+solid #1E2A38;text-align:left;vertical-align:top">OK / pass</td><td style=
+=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertica=
+l-align:top"><a href=3D"https://github.com/Thirumurugan-12/ufo/pull/76" sty=
+le=3D"color:#E6EDF3">#76</a></td><td style=3D"padding:6px 8px;border-bottom=
+:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"https://g=
+ithub.com/Thirumurugan-12/ufo/releases/tag/untagged-bfe97cbb176543540556" s=
+tyle=3D"color:#E6EDF3">draft</a></td></tr><tr><td style=3D"padding:6px 8px;=
+border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><span s=
+tyle=3D"font-family:ui-monospace,Menlo,Consolas,monospace">v1.5.6</span></t=
+d><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:l=
+eft;vertical-align:top">shipped</td><td style=3D"padding:6px 8px;border-bot=
+tom:1px solid #1E2A38;text-align:left;vertical-align:top">#77 (1)</td><td s=
+tyle=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;ver=
+tical-align:top">patch / patch</td><td style=3D"padding:6px 8px;border-bott=
+om:1px solid #1E2A38;text-align:left;vertical-align:top">OK / pass</td><td =
+style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;ve=
+rtical-align:top"><a href=3D"https://github.com/Thirumurugan-12/ufo/pull/78=
+" style=3D"color:#E6EDF3">#78</a></td><td style=3D"padding:6px 8px;border-b=
+ottom:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"http=
+s://github.com/Thirumurugan-12/ufo/releases/tag/untagged-34d9a98ba3376d405d=
+ae" style=3D"color:#E6EDF3">draft</a></td></tr><tr><td style=3D"padding:6px=
+ 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><s=
+pan style=3D"font-family:ui-monospace,Menlo,Consolas,monospace">v1.6.0</spa=
+n></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-al=
+ign:left;vertical-align:top">shipped</td><td style=3D"padding:6px 8px;borde=
+r-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">#79 (1)</td>=
+<td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:lef=
+t;vertical-align:top">minor / minor</td><td style=3D"padding:6px 8px;border=
+-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">OK / pass</td=
+><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:le=
+ft;vertical-align:top"><a href=3D"https://github.com/Thirumurugan-12/ufo/pu=
+ll/80" style=3D"color:#E6EDF3">#80</a></td><td style=3D"padding:6px 8px;bor=
+der-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D=
+"https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-f6d3000e2f97b=
+cc107d0" style=3D"color:#E6EDF3">draft</a></td></tr><tr><td style=3D"paddin=
+g:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:to=
+p"><span style=3D"font-family:ui-monospace,Menlo,Consolas,monospace">v2.0.0=
+</span></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;te=
+xt-align:left;vertical-align:top">shipped</td><td style=3D"padding:6px 8px;=
+border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">#81=E2=
+=80=93#82 (2)</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2=
+A38;text-align:left;vertical-align:top"><span style=3D"color:#FFB020">patch=
+ / major</span></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1=
+E2A38;text-align:left;vertical-align:top">OK / pass</td><td style=3D"paddin=
+g:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:to=
+p"><a href=3D"https://github.com/Thirumurugan-12/ufo/pull/83" style=3D"colo=
+r:#E6EDF3">#83</a></td><td style=3D"padding:6px 8px;border-bottom:1px solid=
+ #1E2A38;text-align:left;vertical-align:top"><a href=3D"https://github.com/=
+Thirumurugan-12/ufo/releases/tag/untagged-a6ddae2fa72bcb51d3e9" style=3D"co=
+lor:#E6EDF3">draft</a></td></tr><tr><td style=3D"padding:6px 8px;border-bot=
+tom:1px solid #1E2A38;text-align:left;vertical-align:top"><span style=3D"fo=
+nt-family:ui-monospace,Menlo,Consolas,monospace">v2.1.0</span></td><td styl=
+e=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertic=
+al-align:top">shipped</td><td style=3D"padding:6px 8px;border-bottom:1px so=
+lid #1E2A38;text-align:left;vertical-align:top">#84=E2=80=93#91 (8)</td><td=
+ style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;v=
+ertical-align:top"><span style=3D"color:#FFB020">patch / minor</span></td><=
+td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left=
+;vertical-align:top">OK / pass</td><td style=3D"padding:6px 8px;border-bott=
+om:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"https:/=
+/github.com/Thirumurugan-12/ufo/pull/92" style=3D"color:#E6EDF3">#92</a></t=
+d><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:l=
+eft;vertical-align:top"><a href=3D"https://github.com/Thirumurugan-12/ufo/r=
+eleases/tag/untagged-f57aec74c256ac15c93d" style=3D"color:#E6EDF3">draft</a=
+></td></tr><tr><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38=
+;text-align:left;vertical-align:top"><span style=3D"font-family:ui-monospac=
+e,Menlo,Consolas,monospace">v2.1.1</span></td><td style=3D"padding:6px 8px;=
+border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">shipped=
+</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-alig=
+n:left;vertical-align:top">#93=E2=80=93#94 (2)</td><td style=3D"padding:6px=
+ 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">pa=
+tch / patch</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A3=
+8;text-align:left;vertical-align:top">OK / pass</td><td style=3D"padding:6p=
+x 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><=
+a href=3D"https://github.com/Thirumurugan-12/ufo/pull/95" style=3D"color:#E=
+6EDF3">#95</a></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E=
+2A38;text-align:left;vertical-align:top"><a href=3D"https://github.com/Thir=
+umurugan-12/ufo/releases/tag/untagged-02b8ae26a63d847ccafa" style=3D"color:=
+#E6EDF3">draft</a></td></tr></tbody></table>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">Risky</h2>
+<ul style=3D"padding-left:18px;margin:0"><li style=3D"margin:0 0 6px"><span=
+ style=3D"color:#FFB020">overruled</span> v2.0.0: PR #81 &quot;fix: tidy qu=
+ery helpers&quot; was labelled fix, but the code removes <code>encodeQueryI=
+tem</code>, adds <code>encodeQueryEntry</code>: breaking. The label implied=
+ patch; shipped as major.</li><li style=3D"margin:0 0 6px"><span style=3D"c=
+olor:#FFB020">overruled</span> v2.1.0: PR #91 &quot;fix: fix <code>parsePat=
+h</code> return type (#293)&quot; was labelled fix, but the code changes <c=
+ode>parsePath</code>, adds <code>ParsedPath</code>: feature. The label impl=
+ied patch; shipped as minor.</li></ul>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">What went wrong</h2>
+<ul style=3D"padding-left:18px;margin:0"><li style=3D"margin:0 0 6px"><b>Ki=
+ll:</b> Killed at 12:54 UTC (scheduled kill -9 of the crew (pull-the-plug))=
+, between releases, after v2.0.0 shipped and before v2.1.0 started. Nothing=
+ was half-done. It was back 16 s later.</li><li style=3D"margin:0 0 6px"><b=
+>Slow release:</b> v2.1.1 took 55 min (a typical release took 1 min). 2 Git=
+Hub requests timed out and had to be retried. Slowest steps: shipper.merge_=
+tag_release 21 min, scout.plan 18 min, prover.verify 16 min.</li><li style=
+=3D"margin:0 0 6px"><b>Heartbeat gaps:</b> Heartbeat gaps: the log went qui=
+et for up to 17 min (15:00=E2=80=9315:17 UTC, during v2.1.1); 5 gaps longer=
+ than the 10-minute heartbeat.</li><li style=3D"margin:0 0 6px"><b>Warnings=
+:</b> 4 warnings in the log: 4=C3=97 &quot;ignoring merged PR #28, #51, #40=
+, #43: its merge commit is no longer on main (history was rewritten)&quot;.=
+</li></ul>
+<p>Tirion: 6 sessions, $1.28, 2 min of work. Total <b>$1.28</b>.</p>
+<p style=3D"color:#8B98A5;font-size:12px"><a href=3D"https://github.com/Thi=
+rumurugan-12/ufo/releases" style=3D"color:#E6EDF3">All releases</a> =C2=B7 =
+Full report: runs/6h-run-2026-12-21/report/dashboard.html</p>
+</div></body></html>
+
+--=_ship-night_6hrun20261221_alt--

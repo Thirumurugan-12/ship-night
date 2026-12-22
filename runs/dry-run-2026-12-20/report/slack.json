@@ -1,0 +1,90 @@
+{
+  "text": "Ship Night 2026-12-20: 5 releases shipped: v1.6.0, v2.0.0, v2.1.0, v2.1.1, v2.1.2; 7 things went wrong.",
+  "blocks": [
+    {
+      "type": "header",
+      "text": {
+        "type": "plain_text",
+        "text": "Ship Night 2026-12-20: 5 releases shipped: v1.6.0, v2.0.0, v2.1.0, v2.1.1, v2.1.2; 7 things went wrong.",
+        "emoji": true
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Thirumurugan-12/ufo · 2026-12-20 12:18 → 16:28 UTC (4 h 10 min) · 5 shipped · 0 refused · 45 PRs · 3 labels overruled · 6 kills · 17 restarts · Tirion $1.37"
+        }
+      ]
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.0.0`* unfinished from `v1.5.4` · 26 PRs (#1–#6, #8–#27) · label said *minor*, code said *major* (overruled)\nGate n/a · tests not run · 1 min · <https://github.com/Thirumurugan-12/ufo/pull/7|release PR #7>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v1.6.0`* shipped from `v1.5.4` · 27 PRs (#1–#6, #8–#27, #29) · label said minor, code said minor\nGate OK · tests pass · 2 h 47 min · <https://github.com/Thirumurugan-12/ufo/pull/28|release PR #28> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-64ee22b29d5b21158b9f|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.0.0`* shipped from `v1.6.0` · 2 PRs (#28, #30) · label said *patch*, code said *major* (overruled)\nGate OK · tests pass · 1 min · <https://github.com/Thirumurugan-12/ufo/pull/31|release PR #31> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-cc303032617f2b3a5a20|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.1.0`* shipped from `v2.0.0` · 8 PRs (#32–#39) · label said *patch*, code said *minor* (overruled)\nGate OK · tests pass · 21 min · <https://github.com/Thirumurugan-12/ufo/pull/40|release PR #40> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-7796d7a2b79914075f69|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.1.1`* shipped from `v2.1.0` · 2 PRs (#41–#42) · label said patch, code said patch\nGate OK · tests pass · 2 min · <https://github.com/Thirumurugan-12/ufo/pull/43|release PR #43> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-a7ad31248df824f60008|draft release>"
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*`v2.1.2`* shipped from `v2.1.1` · 6 PRs (#44–#49) · label said patch, code said patch\nGate OK · tests pass · 2 min · <https://github.com/Thirumurugan-12/ufo/pull/50|release PR #50> · <https://github.com/Thirumurugan-12/ufo/releases/tag/untagged-2af214ac54732ec525af|draft release>"
+      }
+    },
+    {
+      "type": "divider"
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*Risky*\n• v2.0.0: PR #30 \"fix: tidy query helpers\" was labelled fix, but the code removes `encodeQueryItem`, adds `encodeQueryEntry`: breaking. The label implied patch; shipped as major.\n• v2.1.0: PR #39 \"fix: fix `parsePath` return type (#293)\" was labelled fix, but the code changes `parsePath`, adds `ParsedPath`: feature. The label implied patch; shipped as minor.\n• v2.0.0: PR #26 \"fix(parseFilename): use optional chaining to access `opts.strict` (#284)\" was labelled fix, but the code changes `parseFilename`: breaking. The label implied minor; shipped as major."
+      }
+    },
+    {
+      "type": "section",
+      "text": {
+        "type": "mrkdwn",
+        "text": "*What went wrong*\n• *Kill:* Killed 6 times, 6 during a release (v1.6.0, v2.1.0, v2.1.1, v2.1.2): 4× the process stopped logging without a clean stop; 2× fault injection: SIGKILL. Back within 1 min each time.\n• *Refused:* v1.6.0 was refused: tests fail (`COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm install --frozen-lockfile &amp;&amp; COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack pnpm vitest run`, exit 1) and SonarQube reports nothing to repair. It shipped on a later attempt.\n• *Slow release:* v1.6.0 took 2 h 47 min (a typical release took 2 min). Slowest steps: prover.verify 2 h 45 min, drafter.changelog 29 s, scout.plan 8 s.\n• *Slow release:* v2.1.0 took 21 min (a typical release took 2 min). Slowest steps: prover.verify 20 min, drafter.changelog 29 s, shipper.merge_tag_release 13 s.\n• *Heartbeat gaps:* Heartbeat gaps: the log went quiet for up to 42 min (14:39–15:21 UTC, during v1.6.0); 6 gaps longer than the 10-minute heartbeat.\n• *Unfinished:* v2.0.0 (PR #7) was started 2 times and never finished.\n• *Warnings:* 2 warnings in the log: \"FAULT INJECTION ACTIVE (SHIP_NIGHT_FAULT_INJECTION=1): SIGKILL after the remote merge, before the ledger write, once per release (see state/crash-fired.json). For crash tests only.\"; \"FAULT INJECTION ACTIVE (SHIP_NIGHT_FAULT_INJECTION=1): SIGKILL after the remote tag, before the ledger write, once per release (see state/crash-fired.json). For crash tests only.\"."
+      }
+    },
+    {
+      "type": "context",
+      "elements": [
+        {
+          "type": "mrkdwn",
+          "text": "Tirion: 8 sessions, $1.37, 4 min of work. · <https://github.com/Thirumurugan-12/ufo/releases|all releases> · report: `runs/dry-run-2026-12-20/report/`"
+        }
+      ]
+    }
+  ]
+}

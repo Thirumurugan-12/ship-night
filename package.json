@@ -14,6 +14,7 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "feeder": "node --env-file-if-exists=.env scripts/feeder.ts",
     "pull-the-plug": "bash scripts/pull-the-plug.sh",
+    "report": "node scripts/report.ts",
     "test": "vitest run --coverage",
     "lint": "eslint",
     "typecheck": "tsc --noEmit && tsc -p tsconfig.test.json"
