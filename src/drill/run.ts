@@ -62,7 +62,7 @@ function writeCheckout(dir: string, index: string, files: Readonly<Record<string
 }
 
 /** Scout's pass over one PR (see `examinePr` in `agents/scout.ts`): text diff, then the checker on changed names. */
-function apiDiffOf(beforeDir: string, afterDir: string): ApiDiff {
+export function apiDiffOf(beforeDir: string, afterDir: string): ApiDiff {
   const textDiff = compareApi(extractApi(beforeDir, DEFAULT_ENTRY), extractApi(afterDir, DEFAULT_ENTRY));
   if (textDiff.changed.length === 0) {
     return textDiff;

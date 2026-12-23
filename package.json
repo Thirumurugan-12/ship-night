@@ -14,6 +14,7 @@
     "start": "node --env-file-if-exists=.env dist/index.js",
     "feeder": "node --env-file-if-exists=.env scripts/feeder.ts",
     "drill": "node scripts/drill.ts",
+    "backtest": "node scripts/backtest.ts",
     "pull-the-plug": "bash scripts/pull-the-plug.sh",
     "verify": "node scripts/verify.ts",
     "report": "node scripts/report.ts",
