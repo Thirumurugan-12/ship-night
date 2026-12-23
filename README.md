@@ -4,7 +4,7 @@ An overnight release crew built on Omega. It reads the PRs merged since the last
 
 Built for the [WeMakeDevs Night Shift hackathon](https://www.wemakedevs.org/hackathons/nightshift) with Tirion, Omega and SonarQube Cloud.
 
-**Demo video (2 min):** https://youtu.be/MvXI1BlyOdE · **SonarQube Cloud:** [Thirumurugan-12_ship-night](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) · **6-hour run log:** [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/) · **Morning brief (HTML):** [preview](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html) · **For judges:** [JUDGES.md](JUDGES.md)
+**Demo video (2 min):** https://youtu.be/MvXI1BlyOdE · **SonarQube Cloud:** [Thirumurugan-12_ship-night](https://sonarcloud.io/summary/overall?id=Thirumurugan-12_ship-night) · **6-hour run log:** [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/) · **Run 2 (second library, mid-release kills):** [`runs/run2-pathe-2026-12-23/`](runs/run2-pathe-2026-12-23/) · **Backtest on real releases:** [`reports/backtest.json`](reports/backtest.json) · **Morning brief (HTML):** [preview](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html) · **For judges:** [JUDGES.md](JUDGES.md)
 
 [![Screenshot of the morning brief dashboard for the 6-hour run (docs/morning-brief.html)](docs/images/morning-brief.png)](https://htmlpreview.github.io/?https://github.com/Thirumurugan-12/ship-night/blob/main/docs/morning-brief.html)
 
@@ -67,15 +67,99 @@ Logs: [`runs/6h-run-2026-12-21/`](runs/6h-run-2026-12-21/). A raw terminal recor
 
 What went wrong:
 
-- The kill landed between releases, while the crew waited for its next cycle, not mid-release. Kills mid-release were tested with fault injection: on the real fork on 22 Dec (after merge) and in the dry run (after merge, after tag). See [Pull the plug](#pull-the-plug).
+- The kill landed between releases, while the crew waited for its next cycle, not mid-release. Kills mid-release were tested with fault injection: on the real fork on 22 Dec (after merge) and in the dry run (after merge, after tag). See [Pull the plug](#pull-the-plug). Run 2 shipped 8 releases in 1 h 47 min with both scheduled kills landing mid-release ([Run 2](#run-2-a-second-real-library-10-minute-cycles)); it is shorter than this run and does not replace it.
 - The last cycle took 55 min (15:00Z to 15:55Z) instead of about 1.5 min: two GitHub calls timed out after 60 s (15:17Z, 15:40Z) and were retried; heartbeats, due every 10 min, had gaps of up to 17 min. The laptop was likely asleep or offline for part of that.
 - PR #51, a bogus v2.0.0 release PR from an aborted start at 09:11Z on history that was later rewound, is still merged on the fork; its draft release was deleted by hand. Two bugs caused it (rows 10 and 11 below).
+
+## Run 2: a second real library, 10-minute cycles
+
+Run 2 is not the 6-hour log. It ran 1 h 47 min, shorter than run 1. Run 1 remains the 6-hour evidence. Files: [`runs/run2-pathe-2026-12-23/`](runs/run2-pathe-2026-12-23/).
+
+The target was [Thirumurugan-12/pathe](https://github.com/Thirumurugan-12/pathe), a fork of unjs/pathe (path utilities), analysed by SonarQube Cloud as project `Thirumurugan-12_pathe`. The same replay feeder as run 1 ([disclosure](#the-feeder-disclosure)) reset the fork to upstream tag v1.1.2. It then replayed all 59 upstream commits since that tag, one releasable commit per 10-minute batch, until upstream ran out at 10:58:48Z ([`feeder.log`](runs/run2-pathe-2026-12-23/feeder.log), loop in [`feeder-loop.sh`](runs/run2-pathe-2026-12-23/feeder-loop.sh)). The crew ran with `CYCLE_MINUTES=10` and its own home (state, ledger, runs), separate from run 1, under [`supervise.sh`](runs/run2-pathe-2026-12-23/supervise.sh).
+
+Span: 2026-12-23T09:25:46Z to 11:13:26Z, 1 h 47 min, 195 lines in [`night-shift.log`](runs/run2-pathe-2026-12-23/night-shift.log), 9 heartbeats (`npm run verify`).
+
+| Release | From | Scout's plan | Release PR |
+|---|---|---|---|
+| v1.1.3 | v1.1.2 | fix from #10 | #13 |
+| v2.0.0 | v1.1.3 | breaking from #15 (labelled feature, overruled by API evidence) | #17 |
+| v3.0.0 | v2.0.0 | breaking from #18 (labelled breaking) | #19 |
+| v4.0.0 | v3.0.0 | breaking from #21 (labelled breaking) | #22 |
+| v4.1.0 | v4.0.0 | feature from #23 | #24 |
+| v4.1.1 | v4.1.0 | fix from #27 | #28 |
+| v4.1.2 | v4.1.1 | fix from #29 | #30 |
+| v4.1.3 | v4.1.2 | fix from #34 | #35 |
+
+8 releases shipped, 0 refused ([`morning-brief.md`](runs/run2-pathe-2026-12-23/morning-brief.md)). Each had SonarQube gate OK and tests passing before its merge. Tirion wrote 7 changelogs. The 8th, v3.0.0, found Tirion's bump already in the worktree after kill A, so there was no second Tirion call.
+
+Two scheduled `kill -9`s, both aimed mid-release ([`supervisor.log`](runs/run2-pathe-2026-12-23/supervisor.log) lines 8 and 11). Run 1's kill landed between releases; these did not.
+
+- **Kill A**, 09:57:34Z, while Tirion was writing v3.0.0's changelog (step 3 of 8). The supervisor restarted the crew 15 s later. It resumed at step 3, found the changelog and the bump already in the worktree, committed them without a second Tirion run, and shipped v3.0.0 ([`night-shift.log` lines 60-76](runs/run2-pathe-2026-12-23/night-shift.log)).
+- **Kill B**, 10:09:19Z, five seconds into Prover's SonarQube gate wait for v4.0.0 (step 6 of 8). The supervisor restarted the crew 15 s later. It resumed at step 6 (attempt 2), the gate was OK, and it merged, tagged and shipped v4.0.0 ([`night-shift.log` lines 92-102](runs/run2-pathe-2026-12-23/night-shift.log)).
+
+GitHub afterwards: exactly one merged release PR, one tag and one release per version, checked with `gh`. `npm run verify` passes every check for this folder (`no-duplicates`: 8 PRs, 8 tags, 8 releases).
+
+Why there are three majors:
+
+- **v2.0.0**: PR #15 "feat: add posix and win32 exports" was labelled feature, but Scout's API diff saw the default export change from a namespace (`export * as default`) to a plain object (`export default path`), which Scout treats as breaking. This is a judgement call on the cautious side. Upstream pathe shipped the same change inside its own 2.0.0.
+- **v3.0.0**: PR #18 "feat!: set delimiter to ; in windows" is labelled breaking by the maintainers, a behaviour change the types cannot show. The crew ships the stronger of label and API evidence.
+- **v4.0.0**: PR #21 "fix(join)!: preserve normalized unc paths" is labelled breaking by the maintainers.
+
+Upstream batched these three changes into one 2.0.0. Replaying commit by commit as 10-minute releases splits each labelled break into its own major. A per-release semver tool does exactly that. It is not a bug.
+
+The run was scheduled for 4 hours. The operator stopped it by hand at 11:13:25Z with SIGTERM (a clean stop, lock released), because upstream had nothing left to release ([`supervisor.log`](runs/run2-pathe-2026-12-23/supervisor.log) line 14). The last cycle, at 11:04:44Z, logged "nothing to release".
+
+What went wrong in run 2:
+
+- **Aborted attempt 1** (09:06 to 09:09Z, [`aborted-attempt-1/`](runs/run2-pathe-2026-12-23/aborted-attempt-1/)). Scout called every PR breaking, including "docs: fix typo", because of the namespace bug (row 14 below). It was stopped before any merge. Release PR #11, a wrong v2.0.0, was closed by hand with a comment and its branch deleted.
+- **The stop command slipped.** While stopping attempt 1, the operator's first stop command matched the wrong process name and missed the supervisor. The supervisor restarted the crew once at 09:08:39Z ([`aborted-attempt-1/supervisor.log`](runs/run2-pathe-2026-12-23/aborted-attempt-1/supervisor.log)). It resumed at step 6 and was killed by pid before merging.
+- **Wrong SonarQube key.** Run 2's `.env` was copied from run 1 and still had `SONAR_TARGET_PROJECT_KEY=Thirumurugan-12_ufo`. Prover waited for an analysis of ufo's PR #13 that would never match pathe's commit. The crew did the safe thing and did not merge without its gate. The operator killed it twice by hand (09:31:35Z and 09:35:38Z, written in [`supervisor.log`](runs/run2-pathe-2026-12-23/supervisor.log) as manual, not scheduled), fixed the key, and the crew resumed at step 6 and shipped v1.1.3. The verifier lists these two as non-scheduled kills.
+
+The report in five formats: [`runs/run2-pathe-2026-12-23/report/`](runs/run2-pathe-2026-12-23/report/).
+
+## Backtest: Scout on real release history
+
+Does Scout's API evidence match what maintainers actually shipped? [`scripts/backtest.ts`](scripts/backtest.ts) (written by Tirion, sess_8af6a37b28e80163, commit `9c6f5ed`) answers that on real tags. Results: [`reports/backtest.json`](reports/backtest.json), data commit `0d2e152`.
+
+Method: for each library, the newest 13 `vX.Y.Z` tags give 12 consecutive release pairs. Each pair is checked out locally and run through Scout's exact API-diff code, the same functions the crew uses. Scout's level is compared with the semver bump the maintainers shipped. Under 1.0, a 0.x minor counts as major. No labels are used, so this measures the API evidence alone.
+
+6 libraries, 72 pairs: 50 agree (69%), 14 where Scout asks for a bigger bump than shipped, 8 where the maintainers shipped a bigger bump than the types show, 0 errors.
+
+| Library | Pairs | Agree | Scout stricter | Maintainers bigger |
+|---|---|---|---|---|
+| unjs/ufo | 12 | 11 | 1 | 0 |
+| unjs/pathe | 12 | 9 | 2 | 1 |
+| unjs/destr | 12 | 10 | 0 | 2 |
+| unjs/ohash | 12 | 11 | 1 | 0 |
+| supermacro/neverthrow | 12 | 4 | 7 | 1 |
+| gvergnaud/ts-pattern | 12 | 5 | 3 | 4 |
+| **Total** | **72** | **50** | **14** | **8** |
+
+Of the 14 "Scout stricter", 3 are real semver slips, checked by hand in the source:
+
+- pathe v2.0.0 → v2.0.1 removed the exported type `Pathe` in a patch release. That breaks anyone who imports the type.
+- ufo v1.6.1 → v1.6.2 added the exported type `ParsedPath` in a patch. Semver says minor. Run 1's v2.1.0 caught the same change in the replay.
+- ohash v2.0.7 → v2.0.8 added the export `isEqual` in a patch. Semver says minor.
+
+The other 11 are false alarms, where Scout is too cautious:
+
+- neverthrow, 7 pairs: the classes `Ok`, `Err`, `ResultAsync` and heavily generic functions are compared by text.
+- ts-pattern, 3 pairs: the very large generic types `P` and `Pattern`.
+- pathe v2.0.1 → v2.0.2, 1 pair: the namespace text changed with internal edits.
+
+A false alarm costs a needless major version. It never breaks a user.
+
+The 8 "maintainers bigger" are behaviour, runtime or packaging changes that no type check can see: pathe v0.3.9 → v1.0.0; destr v1.0.1 → v1.1.0 and v1.2.2 → v2.0.0; neverthrow v6.2.2 → v7.0.0; ts-pattern v5.3.1 → v5.4.0, v5.4.0 → v5.5.0, v5.6.2 → v5.7.0 and v5.7.1 → v5.8.0. In the crew, the final level is the stronger of the PR label and the API evidence, so a `feat!:` or `BREAKING CHANGE` label still forces the major. The backtest shows why the label still matters.
+
+Limits: unjs/scule was tried and dropped, because extracting its template-literal types ran the TypeScript printer out of memory. unjs/defu and remeda were skipped, because they have no `src/index.ts` entry at the root.
+
+Reproduce: clone the six repositories with full tags, then run `npm run backtest -- <dir> [<dir>...] --pairs 12`. The script never clones or fetches.
 
 ## Check it yourself
 
 No keys, no network.
 
-**`npm run verify`** ([`scripts/verify.ts`](scripts/verify.ts)) re-reads the published run logs and checks the claims this README makes about them: the unattended span, heartbeats, each kill and restart, no duplicate PR, tag or release, the SonarQube gate and tests before every merge, code over label, and that the brief agrees with the events. It prints one `PASS|FAIL|SKIP` line per check and exits 1 on any failure. Its output on 22 Dec 2026 (exit 0):
+**`npm run verify`** ([`scripts/verify.ts`](scripts/verify.ts)) re-reads the published run logs and checks the claims this README makes about them: the unattended span, heartbeats, each kill and restart, no duplicate PR, tag or release, the SonarQube gate and tests before every merge, code over label, and that the brief agrees with the events. It prints one `PASS|FAIL|SKIP` line per check and exits 1 on any failure. It now also checks [`runs/run2-pathe-2026-12-23/`](runs/run2-pathe-2026-12-23/). Its output on 23 Dec 2026 (exit 0):
 
 ```
 SKIP  dry-run-2026-12-20  folder  dry run, hand-driven: run `npm run verify -- runs/dry-run-2026-12-20` to check it
@@ -93,17 +177,28 @@ PASS  fault-injection-2026-12-22  no-duplicates  1 version(s), 1 PR(s) (#102), 1
 PASS  fault-injection-2026-12-22  gates-before-merge  1 shipped, each with SonarQube gate OK and tests passing before its merge step (1 run folder proof(s) agree): v2.1.2 proof at 2026-12-22T15:53:31.688Z, merge step 16 ms later
 PASS  fault-injection-2026-12-22  code-over-label  0 of 1 planned release(s) overruled the label
 PASS  fault-injection-2026-12-22  brief-agrees  1 version(s) shipped in the events, all under Shipping: v2.1.2; also listed: v2.1.1 (shipped in an earlier run; dry-run-2026-12-20 shipped it at 2026-12-20T16:24:48Z, 6h-run-2026-12-21 shipped it at 2026-12-21T15:55:30Z, base tag of this folder's v2.1.2 plan)
+PASS  run2-pathe-2026-12-23  unattended-span  2026-12-23T09:25:46Z to 2026-12-23T11:13:26Z, 1 h 47 min; longest stretch with no human action 1 h 47 min from 2026-12-23T09:25:46Z (1 human action(s); human action = a start the supervisor did not make, or SIGINT/SIGTERM)
+PASS  run2-pathe-2026-12-23  heartbeats  9 heartbeat(s); largest gap between consecutive events 9 min 47 s (2026-12-23T10:09:48Z to 2026-12-23T10:19:35Z)
+PASS  run2-pathe-2026-12-23  pull-the-plug  4 kill(s): 2026-12-23T09:31:35Z exit 137: restarted 2026-12-23T09:31:50Z, 15 s later, crew logged "process started" at 2026-12-23T09:31:51Z; 2026-12-23T09:35:38Z exit 137: restarted 2026-12-23T09:35:53Z, 15 s later, crew logged "process started" at 2026-12-23T09:35:54Z; 2026-12-23T09:57:34Z exit 137 (scheduled kill -9): restarted 2026-12-23T09:57:49Z, 15 s later, crew logged "process started" at 2026-12-23T09:57:50Z; 2026-12-23T10:09:19Z exit 137 (scheduled kill -9): restarted 2026-12-23T10:09:34Z, 15 s later, crew logged "process started" at 2026-12-23T10:09:35Z
+PASS  run2-pathe-2026-12-23  no-duplicates  8 version(s), 8 PR(s) (#13 #17 #19 #22 #24 #28 #30 #35), 8 tag(s), 8 release(s): at most one PR, tag and release per version, no PR on two versions
+PASS  run2-pathe-2026-12-23  gates-before-merge  8 shipped, each with SonarQube gate OK and tests passing before its merge step (8 run folder proof(s) agree): v1.1.3 proof at 2026-12-23T09:35:59.719Z, merge step 18 ms later; v2.0.0 proof at 2026-12-23T09:47:12.650Z, merge step 15 ms later; v3.0.0 proof at 2026-12-23T09:58:33.228Z, merge step 12 ms later; v4.0.0 proof at 2026-12-23T10:09:40.478Z, merge step 15 ms later; v4.1.0 proof at 2026-12-23T10:20:54.292Z, merge step 21 ms later; v4.1.1 proof at 2026-12-23T10:32:07.408Z, merge step 14 ms later; v4.1.2 proof at 2026-12-23T10:43:19.845Z, merge step 14 ms later; v4.1.3 proof at 2026-12-23T10:54:36.642Z, merge step 16 ms later
+PASS  run2-pathe-2026-12-23  code-over-label  1 of 8 planned release(s) overruled the label: v2.0.0 (labels said feature, planned breaking; #15 labelled feature, code breaking: added Pathe, posix, win32)
+PASS  run2-pathe-2026-12-23  brief-agrees  8 version(s) shipped in the events, all under Shipping: v1.1.3, v2.0.0, v3.0.0, v4.0.0, v4.1.0, v4.1.1, v4.1.2, v4.1.3
 ```
+
+In run 2 the first two kills (09:31:35Z, 09:35:38Z) were the operator's manual kills; the line shows them without "(scheduled kill -9)".
 
 `npm run verify -- runs/<name>` checks one folder, dry runs included.
 
-**`npm run drill`** ([`scripts/drill.ts`](scripts/drill.ts), cases in [`src/drill/cases.ts`](src/drill/cases.ts)) runs 23 cases through the same API extraction, comparison and classification Scout uses. 14 of them are traps: a tool that trusts the PR label would get them wrong. It prints one line per case, saves `reports/drill.json`, and exits 1 on any wrong bump. Its summary line:
+**`npm run drill`** ([`scripts/drill.ts`](scripts/drill.ts), cases in [`src/drill/cases.ts`](src/drill/cases.ts)) runs 26 cases through the same API extraction, comparison and classification Scout uses. 14 of them are traps: a tool that trusts the PR label would get them wrong. It prints one line per case, saves `reports/drill.json`, and exits 1 on any wrong bump. Its summary line:
 
 ```
-23/23 cases correct; a label-trusting tool would have got 14 wrong
+26/26 cases correct; a label-trusting tool would have got 14 wrong
 ```
 
-A drill case found a real bug in the API diff: removing a union member could pass as non-breaking (bug 12 below).
+A drill case found a real bug in the API diff: removing a union member could pass as non-breaking (bug 12 below). Cases D24 to D26 cover the namespace bug run 2 found (bug 14).
+
+**`npm run backtest -- <cloned dirs> --pairs 12`** ([`scripts/backtest.ts`](scripts/backtest.ts)) runs Scout's API diff over real release pairs of libraries you have cloned with full tags, and saves [`reports/backtest.json`](reports/backtest.json). It never clones or fetches. See [Backtest](#backtest-scout-on-real-release-history).
 
 **`npm run report -- runs/<name>`** ([`scripts/report.ts`](scripts/report.ts)) writes the morning report in five formats from one run folder into `runs/<name>/report/`. Nothing is sent. For the 6-hour run: [`dashboard.html`](runs/6h-run-2026-12-21/report/dashboard.html), [`slack.json`](runs/6h-run-2026-12-21/report/slack.json), [`discord.md`](runs/6h-run-2026-12-21/report/discord.md), [`digest.eml`](runs/6h-run-2026-12-21/report/digest.eml), [`voice-note.txt`](runs/6h-run-2026-12-21/report/voice-note.txt). With `--publish` it also copies the dashboard to [`docs/morning-brief.html`](docs/morning-brief.html).
 
@@ -219,7 +314,7 @@ MAX_CYCLES=1 npm start                                                          
 
 ## Found in a real run, fixed by Tirion
 
-The dry run, the start of the 6-hour run, the drill and the fault-injection run found thirteen bugs. Each fix was written by a Tirion session named in its commit message.
+The dry run, the start of the 6-hour run, the drill, the fault-injection run and run 2 found fourteen bugs. Each fix was written by a Tirion session named in its commit message.
 
 | # | Symptom | Fix | Commit (session) |
 |---|---|---|---|
@@ -236,6 +331,7 @@ The dry run, the start of the 6-hour run, the drill and the fault-injection run 
 | 11 | After the rewind the feeder reused old branch names, so nothing new merged, and Scout counted 49 old PRs and planned a bogus v2.0.0 (PR #51) | Scout counts only PRs whose merge commit is in baseTag..main; feeder branches are namespaced per reset | `64661df` (sess_494195076b99968d) |
 | 12 | Found by the drill (`npm run drill`, the case with a union member removed from an exported type): the API type check assigned both directions to declared variables, and an assignment narrows a union, so removing a union member could pass as non-breaking | two initialized consts per direction | `6bd7373` (sess_7bfb8f70c62d0016) |
 | 13 | Found by the fault-injection run on 22 Dec: `scripts/pull-the-plug.sh` counted every PR with head `release/v2.1.2`, including #50 from the fork's history before the 21 Dec reset, and printed FAIL (2 release PRs), although the crew had correctly ignored #50 | count the way the crew does (open, or merged with the merge commit on main); add `--check` | `ac22f56` (sess_8410764718f89c1f) |
+| 14 | Found by run 2 (aborted attempt 1, [`aborted-attempt-1/night-shift.log` line 4](runs/run2-pathe-2026-12-23/aborted-attempt-1/night-shift.log)): pathe's `src/index.ts` has `export * as default from "./path"`. Scout described the namespace export with `typeToString`, which printed `typeof import("<absolute temp checkout path>/src/path")`. The two sides are checked out in different temp directories, so the text never matched and every PR looked breaking, including "docs: fix typo". Only a second real library could find it; ufo has no namespace export | a namespace is described member by member: an added member is a feature; a removed or changed member is breaking, unless the TypeScript checker already proved it compatible as a top-level export; `normalize` strips absolute paths from `import("...")` type references. Tests in [`tests/api-diff-namespace.test.ts`](tests/api-diff-namespace.test.ts), drill cases D24-D26 | `f5372e7` (sess_67ec5f57b325d101, sess_e3262c0dc87d543f, sess_7ab52233ee440a95) |
 
 ## How to run
 
@@ -290,10 +386,10 @@ Building Ship Night itself:
 
 | | |
 |---|---|
-| Tirion sessions that wrote the code | 24, each named in a commit message (stages 1-3, every fix, and this docs pass). Count: `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` |
-| SonarQube Cloud, project `Thirumurugan-12_ship-night`, analysis of `65aefc5` (2026-12-22T16:21:40Z) | quality gate OK; 20,377 lines of code; 0 bugs, 0 vulnerabilities, 0 code smells, 0 security hotspots; 2.8% duplication; reliability, security and maintainability ratings A |
+| Tirion sessions that wrote the code | 29, each named in a commit message (stages 1-3, every fix, the backtest, and this docs pass; 28 before this docs pass). Count: `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` |
+| SonarQube Cloud, project `Thirumurugan-12_ship-night`, analysis of `0d2e152` (2026-12-23T09:37:59Z) | quality gate OK; 21,159 lines of code; 0 bugs, 0 vulnerabilities, 0 code smells, 0 security hotspots; 2.7% duplication; 0 open issues |
 | SonarQube issues on tonight's code | the analysis of `6c665f5` reported 11 issues (rule S8786, regexes with super-linear backtracking; the gate stayed OK). Tirion fixed all 11 in `65aefc5` (sess_8d4fc197e4416811), with no suppressions; the next analysis shows 0 issues. Earlier, S7727/S1529 turned the gate red (bug 9) |
-| Tests | 497 passing in 33 files (vitest, `npm test`); coverage 95.16% lines, 90.44% branches, 97.55% functions |
+| Tests | 529 passing in 35 files (vitest, `npm test`), at `0d2e152`; coverage 95.19% lines, 90.49% branches, 97.51% functions |
 
 ## The feeder (disclosure)
 
