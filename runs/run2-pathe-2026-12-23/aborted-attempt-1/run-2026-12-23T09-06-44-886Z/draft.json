@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "branch": "release/v2.0.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v2.0.0",
+  "commitSha": "bc494d551f872546cba884766ef422f68fce9288",
+  "tirion": {
+    "sessionId": "sess_b34e4888a95f6bab",
+    "summary": "Release v2.0.0 is prepared in the two permitted files. I made no git commands, installs, or other file changes.\n\n- **CHANGELOG.md:** Added a `## v2.0.0` section above the `1.1.1` entry, with the compare link `v1.1.2...v2.0.0` and a `### ⚠️ Breaking Changes` group listing all 10 PRs (#1–#10), each linking to its PR. Older sections are unchanged.\n- **package.json:** `\"version\"` changed from `1.1.1` to `2.0.0`. The diff is one line, and the file still parses as JSON.\n\nAssumptions:\n- All 10 PRs go under Breaking Changes, since the classification marks each one breaking. No Enhancements, Fixes, or Chore groups were added because no PR falls in them.\n- I rewrote the PR titles into changelogen style, e.g. `chore(deps): update … (#161)` became `**deps:** Update codecov/codecov-action action to v4 (#161)`. PR numbers are kept, and the original titles' `(#NNN)` references are left as written.\n\nI did not run the lint or test suite, since the task only changed a Markdown file and a version field."
+  }
+}

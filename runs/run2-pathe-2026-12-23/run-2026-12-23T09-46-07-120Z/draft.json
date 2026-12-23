@@ -1,0 +1,10 @@
+{
+  "version": "2.0.0",
+  "branch": "release/v2.0.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v2.0.0",
+  "commitSha": "00dd32f66bbc6748cf965195066d4c7d42f42d11",
+  "tirion": {
+    "sessionId": "sess_ecc390e193f05102",
+    "summary": "Release notes and version bump are done. Both files changed, and the package.json check passed (exit 0).\n\n**CHANGELOG.md:** Added a `## v2.0.0` section above `## v1.1.3` with:\n- The compare link `v1.1.3...v2.0.0`.\n- **⚠️ Breaking Changes:** PR #15.\n- **🏡 Chore:** PR #14.\n\nNo older sections were touched.\n\n**package.json:** `\"version\"` changed from `1.1.3` to `2.0.0`. Nothing else changed.\n\nAssumptions:\n- Entries follow the existing changelogen style. I used the PR titles with the conventional-commit prefix converted to the `**scope:** Description` form, and capitalized the first letter. For #15 I dropped the `feat:` prefix because the classification is breaking.\n- No \"Fixes\" or \"Enhancements\" groups were added, since no PR was classified into them.\n- I did not run any git commands, install packages, or touch other files, as instructed."
+  }
+}

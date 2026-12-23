@@ -1,0 +1,30 @@
+{
+  "baseTag": "v4.1.1",
+  "currentVersion": "4.1.1",
+  "nextVersion": "4.1.2",
+  "prs": [
+    {
+      "number": 29,
+      "title": "fix(extname): handle inputs ending with dot (#203)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/29",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "1a7a11382fefaff3e930ab4cbf39fda5305e06d8",
+      "afterSha": "c1c352359638bab98936596fd2f6dd7aa5350906",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [
+    28
+  ],
+  "notOnMainPrs": [],
+  "reason": "4.1.1 -> 4.1.2: fix from #29; 1 crew release PR(s) excluded (#28)"
+}

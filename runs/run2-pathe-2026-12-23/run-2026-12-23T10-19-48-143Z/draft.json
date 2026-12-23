@@ -1,0 +1,10 @@
+{
+  "version": "4.1.0",
+  "branch": "release/v4.1.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v4.1.0",
+  "commitSha": "c9dc5857e4735d082547cca3d943a9778cca2256",
+  "tirion": {
+    "sessionId": "sess_1a7c6b28db37ce63",
+    "summary": "Release v4.1.0 is ready. I changed only the two allowed files and ran no git commands.\n\n- **`CHANGELOG.md`**: added a `## v4.1.0` section above `## v4.0.0`. It has the compare link `v4.0.0...v4.1.0` and one `### 🚀 Enhancements` group with:\n  `- **utils:** Add \\`reverseResolveAlias\\` util (#173) ([#23](https://github.com/Thirumurugan-12/pathe/pull/23))`\n  I wrote the bullet the same way as the older entries: the scope from the PR title in bold, then the description starting with a capital letter. Older sections are unchanged.\n- **`package.json`**: `\"version\"` is now `\"4.1.0\"`, with nothing else changed. I checked that the file still parses as valid JSON.\n\nThe only PR was classified as a feature, so there are no Breaking Changes, Fixes or Chore groups."
+  }
+}

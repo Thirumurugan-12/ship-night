@@ -1,0 +1,10 @@
+{
+  "version": "1.1.3",
+  "branch": "release/v1.1.3",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v1.1.3",
+  "commitSha": "910562c2db5f2a0ff2592bc1749b2fead0c26ff5",
+  "tirion": {
+    "sessionId": "sess_f7b8d4f119f874be",
+    "summary": "Release v1.1.3 is prepared in the two allowed files.\n\n- **package.json:** `\"version\"` is now `\"1.1.3\"`. The `then_run` check read back `1.1.3`. Nothing else changed.\n- **CHANGELOG.md:** Added a `## v1.1.3` section above the `1.1.1` entry, with the compare link and these groups:\n  - **🩹 Fixes:** #10 (basename trailing separator).\n  - **🏡 Chore:** #1 through #9.\n  - No Breaking Changes or Enhancements group, since none of the PRs were classified that way. Older sections are untouched.\n\nAssumptions:\n- I used the `## v1.1.3` heading you specified, not the `### [x.y.z](link)` form the existing entries use.\n- I kept the PR titles' conventional-commit scopes as bold prefixes (e.g. **deps:**, **docs:**) and kept the source spelling \"seperator\" from the #10 title.\n- I did not run git commands, install packages, or run lint/tests, as instructed. The only check was the version read-back."
+  }
+}

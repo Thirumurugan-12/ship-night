@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ship Night · run2-pathe-2026-12-23</title>
+<style>
+:root{color-scheme:dark;--bg:#0D141D;--fg:#E6EDF3;--muted:#8B98A5;--line:#1E2A38;--panel:#111B26;--amber:#FFB020}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+main{max-width:960px;margin:0 auto;padding:28px 18px 48px}
+code,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.92em}
+a{color:var(--fg);text-decoration-color:var(--muted);text-underline-offset:3px}
+h1{font-size:1.5rem;margin:.2rem 0 .3rem;font-weight:600}
+h2{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:2.2rem 0 .8rem;font-weight:600}
+.eyebrow,.window,.note,footer{color:var(--muted);margin:0}
+.lead{margin:.8rem 0 0}
+.counts{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:1rem 0 0}
+.counts li{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:6px 12px;color:var(--muted)}
+.counts b{color:var(--fg);font-weight:600;margin-right:4px}
+.counts .overruled b{color:var(--amber)}
+.timeline{position:relative;margin:2.4rem 0 1.6rem;height:64px}
+.track{position:absolute;left:0;right:0;top:30px;height:4px;background:var(--line);border-radius:2px}
+.gap{position:absolute;top:26px;height:12px;background:repeating-linear-gradient(135deg,#2A3746 0 3px,transparent 3px 6px);border-radius:2px}
+.mark{position:absolute;top:22px;width:2px;height:20px;margin-left:-1px;background:var(--fg)}
+.mark span{position:absolute;left:4px;white-space:nowrap;font-size:11px;color:var(--muted)}
+.mark.up span{top:-18px}.mark.down span{top:22px}
+.mark.end span{left:auto;right:4px}
+.mark.release{background:var(--fg)}
+.mark.kill{background:var(--amber);width:4px;margin-left:-2px}
+.mark.kill span{color:var(--amber)}
+.mark.restart{background:var(--muted);top:26px;height:12px}
+.axis{display:flex;justify-content:space-between;color:var(--muted);font-size:12px}
+.legend{list-style:none;padding:0;margin:.6rem 0 0;color:var(--muted);font-size:13px;columns:2 220px}
+.legend li{break-inside:avoid}
+.legend .kill{color:var(--amber)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}
+th{color:var(--muted);font-weight:500;font-size:12px}
+td.version{white-space:nowrap}
+.overruled{color:var(--amber)}
+.status-refused,.status-unfinished{color:var(--muted)}
+ul.items{list-style:none;padding:0;margin:0}
+ul.items li{padding:10px 12px;margin:0 0 8px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:6px;overflow-wrap:anywhere}
+ul.items li.risk{border-left-color:var(--amber)}
+ul.items b{font-weight:600;margin-right:6px}
+footer{margin-top:2.4rem;font-size:12px}
+@media (max-width:640px){
+  main{padding:20px 14px 40px}
+  thead{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  table,tbody,tr,td{display:block;width:100%}
+  tr{border:1px solid var(--line);border-radius:8px;margin:0 0 10px;padding:4px 10px;background:var(--panel)}
+  td{border:0;padding:4px 0;display:flex;gap:10px}
+  td::before{content:attr(data-label);flex:0 0 7.5em;color:var(--muted);font-size:12px}
+  .legend{columns:1}
+}</style>
+</head>
+<body>
+<main>
+<header>
+<p class="eyebrow">Ship Night · Thirumurugan-12/pathe</p>
+<h1>Morning report</h1>
+<p class="window mono">2026-12-23 09:25 → 11:13 UTC (1 h 48 min)</p>
+<p class="lead">8 releases shipped: v1.1.3, v2.0.0, v3.0.0, v4.0.0, v4.1.0, v4.1.1, v4.1.2, v4.1.3; 1 thing went wrong.</p>
+<ul class="counts" aria-label="8 shipped · 0 refused · 24 PRs · 1 label overruled · 4 kills · 4 restarts · Tirion $0.76"><li><b>8</b>shipped</li><li><b>0</b>refused</li><li><b>24</b>PRs</li><li class="overruled"><b>1</b>label overruled</li><li><b>4</b>kills</li><li><b>4</b>restarts</li><li><b>$0.76</b>Tirion</li></ul>
+</header>
+<section>
+<h2>Timeline</h2>
+<div class="timeline" role="img" aria-label="Shift timeline: 8 releases, 4 kills, 4 restarts"><div class="track"></div><div class="mark kill down" style="left:5.40%" title="Killed at 09:31 UTC: manual kill -9 of the crew by the operator: prover.verify for v1.1.3 sat 5 min with no network or child process after the gate had passed (stall under investigation)"><span class="mono">kill</span></div><div class="mark restart up" style="left:5.66%" title="Restarted at 09:31 UTC: resumed v1.1.3 at step 6 of 8 (prover.verify)"></div><div class="mark kill down" style="left:9.15%" title="Killed at 09:35 UTC: manual kill -9 of the crew by the operator: the stall was an operator config error (run 2&#39;s .env still had SONAR_TARGET_PROJECT_KEY=Thirumurugan-12_ufo, so Prover waited for ufo&#39;s PR #13 and correctly refused to proceed); key fixed to Thirumurugan-12_pathe, restarting"><span class="mono">kill</span></div><div class="mark restart down" style="left:9.40%" title="Restarted at 09:35 UTC: resumed v1.1.3 at step 6 of 8 (prover.verify)"></div><div class="mark release up" style="left:9.60%" title="v1.1.3 shipped at 09:36 UTC"><span class="mono">v1.1.3</span></div><div class="mark release down" style="left:19.97%" title="v2.0.0 shipped at 09:47 UTC"><span class="mono">v2.0.0</span></div><div class="mark kill down" style="left:29.45%" title="Killed at 09:57 UTC: scheduled kill -9 of the crew (pull-the-plug A: during Tirion&#39;s changelog), pid 5634, after:  drafter  drafter.changelog  3 of 8 started"><span class="mono">kill</span></div><div class="mark restart up" style="left:29.71%" title="Restarted at 09:57 UTC: resumed v3.0.0 at step 3 of 8 (drafter.changelog)"></div><div class="mark release down" style="left:30.47%" title="v3.0.0 shipped at 09:58 UTC"><span class="mono">v3.0.0</span></div><div class="mark kill down" style="left:40.32%" title="Killed at 10:09 UTC: scheduled kill -9 of the crew (pull-the-plug B: during the SonarQube gate wait), pid 11423, after:  prover  prover.verify  6 of 8 started"><span class="mono">kill</span></div><div class="mark restart up" style="left:40.57%" title="Restarted at 10:09 UTC: resumed v4.0.0 at step 6 of 8 (prover.verify)"></div><div class="mark release down" style="left:40.77%" title="v4.0.0 shipped at 10:09 UTC"><span class="mono">v4.0.0</span></div><div class="mark release up" style="left:51.16%" title="v4.1.0 shipped at 10:21 UTC"><span class="mono">v4.1.0</span></div><div class="mark release down" style="left:61.56%" title="v4.1.1 shipped at 10:32 UTC"><span class="mono">v4.1.1</span></div><div class="mark release up" style="left:71.91%" title="v4.1.2 shipped at 10:43 UTC"><span class="mono">v4.1.2</span></div><div class="mark release down" style="left:82.36%" title="v4.1.3 shipped at 10:54 UTC"><span class="mono">v4.1.3</span></div></div>
+<div class="axis mono"><span>09:25</span><span>11:13 UTC</span></div>
+<ul class="legend"><li class="kill"><span class="mono">09:31</span> Killed: manual kill -9 of the crew by the operator: prover.verify for v1.1.3 sat 5 min with no network or child process after the gate had passed (stall under investigation)</li><li class="restart"><span class="mono">09:31</span> Restarted: resumed v1.1.3 at step 6 of 8 (prover.verify)</li><li class="kill"><span class="mono">09:35</span> Killed: manual kill -9 of the crew by the operator: the stall was an operator config error (run 2&#39;s .env still had SONAR_TARGET_PROJECT_KEY=Thirumurugan-12_ufo, so Prover waited for ufo&#39;s PR #13 and correctly refused to proceed); key fixed to Thirumurugan-12_pathe, restarting</li><li class="restart"><span class="mono">09:35</span> Restarted: resumed v1.1.3 at step 6 of 8 (prover.verify)</li><li class="release"><span class="mono">09:36</span> v1.1.3 shipped</li><li class="release"><span class="mono">09:47</span> v2.0.0 shipped</li><li class="kill"><span class="mono">09:57</span> Killed: scheduled kill -9 of the crew (pull-the-plug A: during Tirion&#39;s changelog), pid 5634, after:  drafter  drafter.changelog  3 of 8 started</li><li class="restart"><span class="mono">09:57</span> Restarted: resumed v3.0.0 at step 3 of 8 (drafter.changelog)</li><li class="release"><span class="mono">09:58</span> v3.0.0 shipped</li><li class="kill"><span class="mono">10:09</span> Killed: scheduled kill -9 of the crew (pull-the-plug B: during the SonarQube gate wait), pid 11423, after:  prover  prover.verify  6 of 8 started</li><li class="restart"><span class="mono">10:09</span> Restarted: resumed v4.0.0 at step 6 of 8 (prover.verify)</li><li class="release"><span class="mono">10:09</span> v4.0.0 shipped</li><li class="release"><span class="mono">10:21</span> v4.1.0 shipped</li><li class="release"><span class="mono">10:32</span> v4.1.1 shipped</li><li class="release"><span class="mono">10:43</span> v4.1.2 shipped</li><li class="release"><span class="mono">10:54</span> v4.1.3 shipped</li></ul>
+</section>
+<section>
+<h2>Releases</h2>
+<table><thead><tr><th scope="col">Version</th><th scope="col">From</th><th scope="col">Status</th><th scope="col">PRs</th><th scope="col">Label said / code said</th><th scope="col">Gate</th><th scope="col">Tests</th><th scope="col">Release PR</th><th scope="col">Release</th><th scope="col">Time</th></tr></thead><tbody><tr><td data-label="Version" class="version mono">v1.1.3</td><td data-label="From"><span class="mono">v1.1.2</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#1–#10 (10)</td><td data-label="Label / code">patch / patch</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/13">#13</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-807ff250480854ee7da5">draft v1.1.3</a></td><td data-label="Time">10 min</td></tr><tr><td data-label="Version" class="version mono">v2.0.0</td><td data-label="From"><span class="mono">v1.1.3</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#14–#15 (2)</td><td data-label="Label / code"><span class="overruled">minor / major</span></td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/17">#17</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-5de68e675fde92acd4d6">draft v2.0.0</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v3.0.0</td><td data-label="From"><span class="mono">v2.0.0</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#18 (1)</td><td data-label="Label / code">major / major</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/19">#19</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-25f3d89def54aa402fea">draft v3.0.0</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v4.0.0</td><td data-label="From"><span class="mono">v3.0.0</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#20–#21 (2)</td><td data-label="Label / code">major / major</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/22">#22</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-9359ad1d375d8137abd8">draft v4.0.0</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v4.1.0</td><td data-label="From"><span class="mono">v4.0.0</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#23 (1)</td><td data-label="Label / code">minor / minor</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/24">#24</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-aaa65691d4e42d0b880d">draft v4.1.0</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v4.1.1</td><td data-label="From"><span class="mono">v4.1.0</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#25–#27 (3)</td><td data-label="Label / code">patch / patch</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/28">#28</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-3fd24e2bd47a2c1ba04a">draft v4.1.1</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v4.1.2</td><td data-label="From"><span class="mono">v4.1.1</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#29 (1)</td><td data-label="Label / code">patch / patch</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/30">#30</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-60f8aef66f659b30f1af">draft v4.1.2</a></td><td data-label="Time">1 min</td></tr><tr><td data-label="Version" class="version mono">v4.1.3</td><td data-label="From"><span class="mono">v4.1.2</span></td><td data-label="Status"><span class="status-shipped">shipped</span></td><td data-label="PRs">#31–#34 (4)</td><td data-label="Label / code">patch / patch</td><td data-label="Gate">OK</td><td data-label="Tests">pass</td><td data-label="Release PR"><a href="https://github.com/Thirumurugan-12/pathe/pull/35">#35</a></td><td data-label="Release"><a href="https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-b3ffddcd371f9ca600aa">draft v4.1.3</a></td><td data-label="Time">1 min</td></tr></tbody></table>
+</section>
+<section>
+<h2>Risky</h2>
+<ul class="items"><li class="risk">v2.0.0: PR #15 &quot;feat: add <code>posix</code> and <code>win32</code> exports to match <code>node:path</code> (#193)&quot; was labelled feature, but the code changes <code>default</code>, adds <code>Pathe</code>, <code>posix</code>, <code>win32</code>: breaking. The label implied minor; shipped as major.</li></ul>
+</section>
+<section>
+<h2>What went wrong</h2>
+<ul class="items"><li><b>Kill</b>Killed 4 times, 4 during a release (v1.1.3, v3.0.0, v4.0.0): 1× manual kill -9 of the crew by the operator: prover.verify for v1.1.3 sat 5 min with no network or child process; 1× manual kill -9 of the crew by the operator: the stall was an operator config error (run 2&#39;s .env still had SONAR_TARGET_PROJECT_KEY=Thirumurugan-12_ufo, so Prover waited for ufo&#39;s PR #13 and correctly refused to proceed); key fixed to Thirumurugan-12_pathe, restarting; 1× scheduled kill -9 of the crew (pull-the-plug A: during Tirion&#39;s changelog), pid 5634, after:  drafter  drafter.changelog  3 of 8 started; 1× scheduled kill -9 of the crew (pull-the-plug B: during the SonarQube gate wait), pid 11423, after:  prover  prover.verify  6 of 8 started. Back within 17 s each time.</li></ul>
+</section>
+<section>
+<h2>Tirion</h2>
+<p>Tirion: 7 sessions, $0.76, 2 min of work. <span class="note">Total cost <b>$0.76</b>.</span></p>
+</section>
+<footer>Generated from <span class="mono">runs/run2-pathe-2026-12-23</span> (night-shift.jsonl, supervisor.log, run folders). Times are UTC.</footer>
+</main>
+</body>
+</html>

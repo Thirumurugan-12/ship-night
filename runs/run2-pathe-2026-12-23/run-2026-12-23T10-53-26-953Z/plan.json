@@ -1,0 +1,79 @@
+{
+  "baseTag": "v4.1.2",
+  "currentVersion": "4.1.2",
+  "nextVersion": "4.1.3",
+  "prs": [
+    {
+      "number": 31,
+      "title": "chore: fix ci",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/31",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "77e35d9b5819bf379fb7891559dfc118d769bc1f",
+      "afterSha": "7814ff83eaef715bf792c4abe79e5f3e910dd022",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 32,
+      "title": "docs: add note about browser support (#212)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/32",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "7814ff83eaef715bf792c4abe79e5f3e910dd022",
+      "afterSha": "2f3684c63d8a706acf6aa8b605e9337fcfaaa51b",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 33,
+      "title": "chore(deps): update github-actions (major) (#230)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/33",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "2f3684c63d8a706acf6aa8b605e9337fcfaaa51b",
+      "afterSha": "39edd7c0be5b64c15642180d07a0d13d586f6987",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 34,
+      "title": "fix(resolve): preserve UNC prefix (#245) (#246)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/34",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "39edd7c0be5b64c15642180d07a0d13d586f6987",
+      "afterSha": "9615eae441bcc4e6f7e1cb33819cc15bf19a0f53",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [],
+  "notOnMainPrs": [],
+  "reason": "4.1.2 -> 4.1.3: fix from #34"
+}

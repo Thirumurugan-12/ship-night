@@ -1,0 +1,10 @@
+{
+  "version": "4.1.1",
+  "branch": "release/v4.1.1",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v4.1.1",
+  "commitSha": "86dba8504f60a66bece58c8560ccd3c38e5df133",
+  "tirion": {
+    "sessionId": "sess_626ba33e7ad3ede1",
+    "summary": "Release v4.1.1 is prepared in the two allowed files.\n\n- **CHANGELOG.md:** Added a `## v4.1.1` section above v4.1.0 with the compare link, `### 🩹 Fixes` (#27), and `### 🏡 Chore` (#25, #26). Older sections are unchanged.\n- **package.json:** `\"version\"` changed from `\"4.1.0\"` to `\"4.1.1\"`. The diff is one line.\n\nThe edit tool reported CHANGELOG.md +13 −0 and package.json +1 −1. The JSON parse check on package.json passed. I did not run lint or tests, and I ran no git commands or installs.\n\nAssumptions:\n- I used the classifications you gave (the public API diff), not the PR titles.\n- The #27 bullet is written as `**format:** Allow calls with partial arguments (#198)`, following the bolded-scope style of existing entries. The PR title's scope and reference were kept as given.\n- The two readme PRs are both listed as \"Update readme\" because their titles are identical, and each keeps its own PR link."
+  }
+}

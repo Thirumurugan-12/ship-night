@@ -1,0 +1,10 @@
+{
+  "version": "4.1.3",
+  "branch": "release/v4.1.3",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v4.1.3",
+  "commitSha": "d370182497f262a1d1f0aff452334efd8454ac86",
+  "tirion": {
+    "sessionId": "sess_673a8dc9856e1b1a",
+    "summary": "Prepared v4.1.3 in the two allowed files. I didn't run git commands, install packages, or touch other files.\n\n- **CHANGELOG.md:** Added a `## v4.1.3` section above v4.1.2 with the compare link and these groups:\n  - **🩹 Fixes:** #34 (resolve: preserve UNC prefix)\n  - **🏡 Chore:** #31, #32, #33\n  - No Breaking Changes or Enhancements group, since none of the four PRs was classified into them. Older sections are unchanged.\n- **package.json:** `\"version\"` changed from `4.1.2` to `4.1.3`. The file still parses as valid JSON.\n\nAssumptions:\n- I kept the PR titles' trailing references, such as `(#245) (#246)` and `(#212)`, and put the PR link in the usual changelogen form.\n- I used the conventional-commit scope as a bold prefix (`**resolve:**`, `**deps:**`), matching the existing entries.\n- The changelog is Markdown, so I didn't run a lint or formatter on it."
+  }
+}

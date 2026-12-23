@@ -1,0 +1,10 @@
+{
+  "version": "4.0.0",
+  "branch": "release/v4.0.0",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v4.0.0",
+  "commitSha": "7c329c6c742c5b74f8e392262072a44c57a8078f",
+  "tirion": {
+    "sessionId": "sess_abbc2df495775ad2",
+    "summary": "I've prepared release v4.0.0: `CHANGELOG.md` has a new section and `package.json` now has version `4.0.0`. The only check I ran confirmed `package.json` still parses as valid JSON.\n\n**`CHANGELOG.md`**: the new `## v4.0.0` section sits above `## v3.0.0`, and no older sections were changed. It contains:\n- The compare-changes link for `v3.0.0...v4.0.0`.\n- **⚠️ Breaking Changes**: `- **join:** Preserve normalized unc paths (#196) ([#21](https://github.com/Thirumurugan-12/pathe/pull/21))`\n- **🏡 Chore**: `- Add additional tests for `extname` (#186) ([#20](https://github.com/Thirumurugan-12/pathe/pull/20))`\n\n**`package.json`**: only the `\"version\"` line changed, from `3.0.0` to `4.0.0`.\n\nI followed the existing entries' style: I removed the `type(scope)!:` prefixes from the PR titles, capitalised the first word, put the scope in bold (`**join:**`), and kept the original upstream PR numbers in parentheses. PR #20 is a `test:` PR, but I listed it under Chore as your classification says, instead of giving it a separate Tests group."
+  }
+}

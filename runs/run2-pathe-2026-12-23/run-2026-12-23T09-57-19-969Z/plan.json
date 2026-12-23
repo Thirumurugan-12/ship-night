@@ -1,0 +1,45 @@
+{
+  "baseTag": "v2.0.0",
+  "currentVersion": "2.0.0",
+  "nextVersion": "3.0.0",
+  "prs": [
+    {
+      "number": 18,
+      "title": "feat!: set `delimiter` to `;` in windows (#176)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/18",
+      "evidence": "chore",
+      "label": "breaking",
+      "final": "breaking",
+      "disagreement": false,
+      "beforeSha": "d1eca666834736fbe8df01bf02d0e12c05aac1e4",
+      "afterSha": "f14c71db82ad4a1f9aadcbc27f452e603c72fc04",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "delimiter",
+            "compatible": true,
+            "decidedBy": "checker",
+            "before": "variable any",
+            "after": "variable ';' | ':'"
+          },
+          {
+            "name": "sep",
+            "compatible": true,
+            "decidedBy": "checker",
+            "before": "variable any",
+            "after": "variable '/'"
+          }
+        ]
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [
+    17
+  ],
+  "notOnMainPrs": [],
+  "reason": "2.0.0 -> 3.0.0: breaking from #18; 1 crew release PR(s) excluded (#17)"
+}

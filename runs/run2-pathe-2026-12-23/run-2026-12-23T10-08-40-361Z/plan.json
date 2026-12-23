@@ -1,0 +1,47 @@
+{
+  "baseTag": "v3.0.0",
+  "currentVersion": "3.0.0",
+  "nextVersion": "4.0.0",
+  "prs": [
+    {
+      "number": 20,
+      "title": "test: add additional tests for `extname` (#186)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/20",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "9041f7fd6f23929b0b02fc315f0de7126aa9b5fd",
+      "afterSha": "4637a72142ee740e27e3055b9a1e5b3bb790a558",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 21,
+      "title": "fix(join)!: preserve normalized unc paths (#196)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/21",
+      "evidence": "chore",
+      "label": "breaking",
+      "final": "breaking",
+      "disagreement": false,
+      "beforeSha": "4637a72142ee740e27e3055b9a1e5b3bb790a558",
+      "afterSha": "248225e293c3987e10b9a61b3b1a317121b83e4f",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [
+    19
+  ],
+  "notOnMainPrs": [],
+  "reason": "3.0.0 -> 4.0.0: breaking from #21; 1 crew release PR(s) excluded (#19)"
+}

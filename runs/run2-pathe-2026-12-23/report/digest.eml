@@ -1,0 +1,270 @@
+From: Ship Night <ship-night@localhost>
+To: team@localhost
+Subject: Ship Night 2026-12-23: 8 releases shipped, 1 problem
+Date: Wed, 23 Dec 2026 11:13:48 +0000
+Message-ID: <ship-night.run2-pathe-2026-12-23@localhost>
+MIME-Version: 1.0
+Content-Type: multipart/alternative; boundary="=_ship-night_run2pathe20261223_alt"
+
+This is a multipart message in MIME format.
+--=_ship-night_run2pathe20261223_alt
+Content-Type: text/plain; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+Ship Night morning report for Thirumurugan-12/pathe
+2026-12-23 09:25 =E2=86=92 11:13 UTC (1 h 48 min)
+8 shipped =C2=B7 0 refused =C2=B7 24 PRs =C2=B7 1 label overruled =C2=B7 4 =
+kills =C2=B7 4 restarts =C2=B7 Tirion $0.76
+
+8 releases shipped: v1.1.3, v2.0.0, v3.0.0, v4.0.0, v4.1.0, v4.1.1, v4.1.2,=
+ v4.1.3; 1 thing went wrong.
+
+RELEASES
+- v1.1.3 shipped (from v1.1.2), 10 PRs (#1=E2=80=93#10), label said patch, =
+code said patch
+  gate OK, tests pass, 10 min
+  PR #13 https://github.com/Thirumurugan-12/pathe/pull/13
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-807ff250480854ee7da5
+- v2.0.0 shipped (from v1.1.3), 2 PRs (#14=E2=80=93#15), label said minor, =
+code said major (OVERRULED)
+  gate OK, tests pass, 1 min
+  PR #17 https://github.com/Thirumurugan-12/pathe/pull/17
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-5de68e675fde92acd4d6
+- v3.0.0 shipped (from v2.0.0), 1 PR (#18), label said major, code said maj=
+or
+  gate OK, tests pass, 1 min
+  PR #19 https://github.com/Thirumurugan-12/pathe/pull/19
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-25f3d89def54aa402fea
+- v4.0.0 shipped (from v3.0.0), 2 PRs (#20=E2=80=93#21), label said major, =
+code said major
+  gate OK, tests pass, 1 min
+  PR #22 https://github.com/Thirumurugan-12/pathe/pull/22
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-9359ad1d375d8137abd8
+- v4.1.0 shipped (from v4.0.0), 1 PR (#23), label said minor, code said min=
+or
+  gate OK, tests pass, 1 min
+  PR #24 https://github.com/Thirumurugan-12/pathe/pull/24
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-aaa65691d4e42d0b880d
+- v4.1.1 shipped (from v4.1.0), 3 PRs (#25=E2=80=93#27), label said patch, =
+code said patch
+  gate OK, tests pass, 1 min
+  PR #28 https://github.com/Thirumurugan-12/pathe/pull/28
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-3fd24e2bd47a2c1ba04a
+- v4.1.2 shipped (from v4.1.1), 1 PR (#29), label said patch, code said pat=
+ch
+  gate OK, tests pass, 1 min
+  PR #30 https://github.com/Thirumurugan-12/pathe/pull/30
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-60f8aef66f659b30f1af
+- v4.1.3 shipped (from v4.1.2), 4 PRs (#31=E2=80=93#34), label said patch, =
+code said patch
+  gate OK, tests pass, 1 min
+  PR #35 https://github.com/Thirumurugan-12/pathe/pull/35
+  draft release https://github.com/Thirumurugan-12/pathe/releases/tag/untag=
+ged-b3ffddcd371f9ca600aa
+
+RISKY
+- v2.0.0: PR #15 "feat: add `posix` and `win32` exports to match `node:path=
+` (#193)" was labelled feature, but the code changes `default`, adds `Pathe=
+`, `posix`, `win32`: breaking. The label implied minor; shipped as major.
+
+WHAT WENT WRONG
+- Kill: Killed 4 times, 4 during a release (v1.1.3, v3.0.0, v4.0.0): 1=C3=
+=97 manual kill -9 of the crew by the operator: prover.verify for v1.1.3 sa=
+t 5 min with no network or child process; 1=C3=97 manual kill -9 of the cre=
+w by the operator: the stall was an operator config error (run 2's .env sti=
+ll had SONAR_TARGET_PROJECT_KEY=3DThirumurugan-12_ufo, so Prover waited for=
+ ufo's PR #13 and correctly refused to proceed); key fixed to Thirumurugan-=
+12_pathe, restarting; 1=C3=97 scheduled kill -9 of the crew (pull-the-plug =
+A: during Tirion's changelog), pid 5634, after:  drafter  drafter.changelog=
+  3 of 8 started; 1=C3=97 scheduled kill -9 of the crew (pull-the-plug B: d=
+uring the SonarQube gate wait), pid 11423, after:  prover  prover.verify  6=
+ of 8 started. Back within 17 s each time.
+
+Tirion: 7 sessions, $0.76, 2 min of work.
+Full report: runs/run2-pathe-2026-12-23/report/dashboard.html
+
+--=_ship-night_run2pathe20261223_alt
+Content-Type: text/html; charset=utf-8
+Content-Transfer-Encoding: quoted-printable
+
+<!doctype html>
+<html lang=3D"en"><head><meta charset=3D"utf-8"><meta name=3D"viewport" con=
+tent=3D"width=3Ddevice-width,initial-scale=3D1"><title>Ship Night 2026-12-2=
+3: 8 releases shipped, 1 problem</title></head>
+<body style=3D"margin:0;padding:24px;background:#0D141D;color:#E6EDF3;font:=
+15px/1.5 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,Arial,sans-serif"=
+><div style=3D"max-width:720px;margin:0 auto">
+<p style=3D"color:#8B98A5;margin:0">Ship Night =C2=B7 Thirumurugan-12/pathe=
+</p>
+<h1 style=3D"font-size:20px;margin:4px 0">8 releases shipped: v1.1.3, v2.0.=
+0, v3.0.0, v4.0.0, v4.1.0, v4.1.1, v4.1.2, v4.1.3; 1 thing went wrong.</h1>
+<p style=3D"color:#8B98A5;margin:0">2026-12-23 09:25 =E2=86=92 11:13 UTC (1=
+ h 48 min)<br>8 shipped =C2=B7 0 refused =C2=B7 24 PRs =C2=B7 1 label overr=
+uled =C2=B7 4 kills =C2=B7 4 restarts =C2=B7 Tirion $0.76</p>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">Releases</h2>
+<table style=3D"border-collapse:collapse;width:100%;font-size:14px"><thead>=
+<tr><th style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align=
+:left;vertical-align:top;color:#8B98A5;font-weight:500">Version</th><th sty=
+le=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;verti=
+cal-align:top;color:#8B98A5;font-weight:500">Status</th><th style=3D"paddin=
+g:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:to=
+p;color:#8B98A5;font-weight:500">PRs</th><th style=3D"padding:6px 8px;borde=
+r-bottom:1px solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5=
+;font-weight:500">Label / code</th><th style=3D"padding:6px 8px;border-bott=
+om:1px solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5;font-=
+weight:500">Gate / tests</th><th style=3D"padding:6px 8px;border-bottom:1px=
+ solid #1E2A38;text-align:left;vertical-align:top;color:#8B98A5;font-weight=
+:500">PR</th><th style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;t=
+ext-align:left;vertical-align:top;color:#8B98A5;font-weight:500">Release</t=
+h></tr></thead><tbody><tr><td style=3D"padding:6px 8px;border-bottom:1px so=
+lid #1E2A38;text-align:left;vertical-align:top"><span style=3D"font-family:=
+ui-monospace,Menlo,Consolas,monospace">v1.1.3</span></td><td style=3D"paddi=
+ng:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:t=
+op">shipped</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A3=
+8;text-align:left;vertical-align:top">#1=E2=80=93#10 (10)</td><td style=3D"=
+padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-al=
+ign:top">patch / patch</td><td style=3D"padding:6px 8px;border-bottom:1px s=
+olid #1E2A38;text-align:left;vertical-align:top">OK / pass</td><td style=3D=
+"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-a=
+lign:top"><a href=3D"https://github.com/Thirumurugan-12/pathe/pull/13" styl=
+e=3D"color:#E6EDF3">#13</a></td><td style=3D"padding:6px 8px;border-bottom:=
+1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"https://gi=
+thub.com/Thirumurugan-12/pathe/releases/tag/untagged-807ff250480854ee7da5" =
+style=3D"color:#E6EDF3">draft</a></td></tr><tr><td style=3D"padding:6px 8px=
+;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><span =
+style=3D"font-family:ui-monospace,Menlo,Consolas,monospace">v2.0.0</span></=
+td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:=
+left;vertical-align:top">shipped</td><td style=3D"padding:6px 8px;border-bo=
+ttom:1px solid #1E2A38;text-align:left;vertical-align:top">#14=E2=80=93#15 =
+(2)</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-a=
+lign:left;vertical-align:top"><span style=3D"color:#FFB020">minor / major</=
+span></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text=
+-align:left;vertical-align:top">OK / pass</td><td style=3D"padding:6px 8px;=
+border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=
+=3D"https://github.com/Thirumurugan-12/pathe/pull/17" style=3D"color:#E6EDF=
+3">#17</a></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38=
+;text-align:left;vertical-align:top"><a href=3D"https://github.com/Thirumur=
+ugan-12/pathe/releases/tag/untagged-5de68e675fde92acd4d6" style=3D"color:#E=
+6EDF3">draft</a></td></tr><tr><td style=3D"padding:6px 8px;border-bottom:1p=
+x solid #1E2A38;text-align:left;vertical-align:top"><span style=3D"font-fam=
+ily:ui-monospace,Menlo,Consolas,monospace">v3.0.0</span></td><td style=3D"p=
+adding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-ali=
+gn:top">shipped</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1=
+E2A38;text-align:left;vertical-align:top">#18 (1)</td><td style=3D"padding:=
+6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"=
+>major / major</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E=
+2A38;text-align:left;vertical-align:top">OK / pass</td><td style=3D"padding=
+:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top=
+"><a href=3D"https://github.com/Thirumurugan-12/pathe/pull/19" style=3D"col=
+or:#E6EDF3">#19</a></td><td style=3D"padding:6px 8px;border-bottom:1px soli=
+d #1E2A38;text-align:left;vertical-align:top"><a href=3D"https://github.com=
+/Thirumurugan-12/pathe/releases/tag/untagged-25f3d89def54aa402fea" style=3D=
+"color:#E6EDF3">draft</a></td></tr><tr><td style=3D"padding:6px 8px;border-=
+bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><span style=3D=
+"font-family:ui-monospace,Menlo,Consolas,monospace">v4.0.0</span></td><td s=
+tyle=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;ver=
+tical-align:top">shipped</td><td style=3D"padding:6px 8px;border-bottom:1px=
+ solid #1E2A38;text-align:left;vertical-align:top">#20=E2=80=93#21 (2)</td>=
+<td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:lef=
+t;vertical-align:top">major / major</td><td style=3D"padding:6px 8px;border=
+-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">OK / pass</td=
+><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:le=
+ft;vertical-align:top"><a href=3D"https://github.com/Thirumurugan-12/pathe/=
+pull/22" style=3D"color:#E6EDF3">#22</a></td><td style=3D"padding:6px 8px;b=
+order-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=
+=3D"https://github.com/Thirumurugan-12/pathe/releases/tag/untagged-9359ad1d=
+375d8137abd8" style=3D"color:#E6EDF3">draft</a></td></tr><tr><td style=3D"p=
+adding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-ali=
+gn:top"><span style=3D"font-family:ui-monospace,Menlo,Consolas,monospace">v=
+4.1.0</span></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A=
+38;text-align:left;vertical-align:top">shipped</td><td style=3D"padding:6px=
+ 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">#2=
+3 (1)</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text=
+-align:left;vertical-align:top">minor / minor</td><td style=3D"padding:6px =
+8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">OK =
+/ pass</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;tex=
+t-align:left;vertical-align:top"><a href=3D"https://github.com/Thirumurugan=
+-12/pathe/pull/24" style=3D"color:#E6EDF3">#24</a></td><td style=3D"padding=
+:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top=
+"><a href=3D"https://github.com/Thirumurugan-12/pathe/releases/tag/untagged=
+-aaa65691d4e42d0b880d" style=3D"color:#E6EDF3">draft</a></td></tr><tr><td s=
+tyle=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;ver=
+tical-align:top"><span style=3D"font-family:ui-monospace,Menlo,Consolas,mon=
+ospace">v4.1.1</span></td><td style=3D"padding:6px 8px;border-bottom:1px so=
+lid #1E2A38;text-align:left;vertical-align:top">shipped</td><td style=3D"pa=
+dding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-alig=
+n:top">#25=E2=80=93#27 (3)</td><td style=3D"padding:6px 8px;border-bottom:1=
+px solid #1E2A38;text-align:left;vertical-align:top">patch / patch</td><td =
+style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;ve=
+rtical-align:top">OK / pass</td><td style=3D"padding:6px 8px;border-bottom:=
+1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"https://gi=
+thub.com/Thirumurugan-12/pathe/pull/28" style=3D"color:#E6EDF3">#28</a></td=
+><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:le=
+ft;vertical-align:top"><a href=3D"https://github.com/Thirumurugan-12/pathe/=
+releases/tag/untagged-3fd24e2bd47a2c1ba04a" style=3D"color:#E6EDF3">draft</=
+a></td></tr><tr><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A3=
+8;text-align:left;vertical-align:top"><span style=3D"font-family:ui-monospa=
+ce,Menlo,Consolas,monospace">v4.1.2</span></td><td style=3D"padding:6px 8px=
+;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">shippe=
+d</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-ali=
+gn:left;vertical-align:top">#29 (1)</td><td style=3D"padding:6px 8px;border=
+-bottom:1px solid #1E2A38;text-align:left;vertical-align:top">patch / patch=
+</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text-alig=
+n:left;vertical-align:top">OK / pass</td><td style=3D"padding:6px 8px;borde=
+r-bottom:1px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"h=
+ttps://github.com/Thirumurugan-12/pathe/pull/30" style=3D"color:#E6EDF3">#3=
+0</a></td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38;text=
+-align:left;vertical-align:top"><a href=3D"https://github.com/Thirumurugan-=
+12/pathe/releases/tag/untagged-60f8aef66f659b30f1af" style=3D"color:#E6EDF3=
+">draft</a></td></tr><tr><td style=3D"padding:6px 8px;border-bottom:1px sol=
+id #1E2A38;text-align:left;vertical-align:top"><span style=3D"font-family:u=
+i-monospace,Menlo,Consolas,monospace">v4.1.3</span></td><td style=3D"paddin=
+g:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-align:to=
+p">shipped</td><td style=3D"padding:6px 8px;border-bottom:1px solid #1E2A38=
+;text-align:left;vertical-align:top">#31=E2=80=93#34 (4)</td><td style=3D"p=
+adding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-ali=
+gn:top">patch / patch</td><td style=3D"padding:6px 8px;border-bottom:1px so=
+lid #1E2A38;text-align:left;vertical-align:top">OK / pass</td><td style=3D"=
+padding:6px 8px;border-bottom:1px solid #1E2A38;text-align:left;vertical-al=
+ign:top"><a href=3D"https://github.com/Thirumurugan-12/pathe/pull/35" style=
+=3D"color:#E6EDF3">#35</a></td><td style=3D"padding:6px 8px;border-bottom:1=
+px solid #1E2A38;text-align:left;vertical-align:top"><a href=3D"https://git=
+hub.com/Thirumurugan-12/pathe/releases/tag/untagged-b3ffddcd371f9ca600aa" s=
+tyle=3D"color:#E6EDF3">draft</a></td></tr></tbody></table>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">Risky</h2>
+<ul style=3D"padding-left:18px;margin:0"><li style=3D"margin:0 0 6px"><span=
+ style=3D"color:#FFB020">overruled</span> v2.0.0: PR #15 &quot;feat: add <c=
+ode>posix</code> and <code>win32</code> exports to match <code>node:path</c=
+ode> (#193)&quot; was labelled feature, but the code changes <code>default<=
+/code>, adds <code>Pathe</code>, <code>posix</code>, <code>win32</code>: br=
+eaking. The label implied minor; shipped as major.</li></ul>
+<h2 style=3D"font-size:12px;letter-spacing:.08em;text-transform:uppercase;c=
+olor:#8B98A5;margin:24px 0 8px">What went wrong</h2>
+<ul style=3D"padding-left:18px;margin:0"><li style=3D"margin:0 0 6px"><b>Ki=
+ll:</b> Killed 4 times, 4 during a release (v1.1.3, v3.0.0, v4.0.0): 1=C3=
+=97 manual kill -9 of the crew by the operator: prover.verify for v1.1.3 sa=
+t 5 min with no network or child process; 1=C3=97 manual kill -9 of the cre=
+w by the operator: the stall was an operator config error (run 2&#39;s .env=
+ still had SONAR_TARGET_PROJECT_KEY=3DThirumurugan-12_ufo, so Prover waited=
+ for ufo&#39;s PR #13 and correctly refused to proceed); key fixed to Thiru=
+murugan-12_pathe, restarting; 1=C3=97 scheduled kill -9 of the crew (pull-t=
+he-plug A: during Tirion&#39;s changelog), pid 5634, after:  drafter  draft=
+er.changelog  3 of 8 started; 1=C3=97 scheduled kill -9 of the crew (pull-t=
+he-plug B: during the SonarQube gate wait), pid 11423, after:  prover  prov=
+er.verify  6 of 8 started. Back within 17 s each time.</li></ul>
+<p>Tirion: 7 sessions, $0.76, 2 min of work. Total <b>$0.76</b>.</p>
+<p style=3D"color:#8B98A5;font-size:12px"><a href=3D"https://github.com/Thi=
+rumurugan-12/pathe/releases" style=3D"color:#E6EDF3">All releases</a> =C2=
+=B7 Full report: runs/run2-pathe-2026-12-23/report/dashboard.html</p>
+</div></body></html>
+
+--=_ship-night_run2pathe20261223_alt--

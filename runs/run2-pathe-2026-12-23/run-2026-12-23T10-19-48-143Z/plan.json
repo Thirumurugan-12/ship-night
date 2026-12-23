@@ -1,0 +1,30 @@
+{
+  "baseTag": "v4.0.0",
+  "currentVersion": "4.0.0",
+  "nextVersion": "4.1.0",
+  "prs": [
+    {
+      "number": 23,
+      "title": "feat(utils): add `reverseResolveAlias` util (#173)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/23",
+      "evidence": "chore",
+      "label": "feature",
+      "final": "feature",
+      "disagreement": false,
+      "beforeSha": "f7e630a9cdc82ac32ceff812304d59da14ea9139",
+      "afterSha": "0a5a47a959ed1b4be9b384d8e7786aa4534b8595",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [
+    22
+  ],
+  "notOnMainPrs": [],
+  "reason": "4.0.0 -> 4.1.0: feature from #23; 1 crew release PR(s) excluded (#22)"
+}

@@ -1,0 +1,64 @@
+{
+  "baseTag": "v4.1.0",
+  "currentVersion": "4.1.0",
+  "nextVersion": "4.1.1",
+  "prs": [
+    {
+      "number": 25,
+      "title": "chore: update readme",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/25",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "b3f2ec8f8ff7d69f944fe92753f63faf43bcc0c5",
+      "afterSha": "9dd3ca42a26bf5ac30a47bd11b51ca76c54f771e",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 26,
+      "title": "chore: update readme",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/26",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "9dd3ca42a26bf5ac30a47bd11b51ca76c54f771e",
+      "afterSha": "287013a79ec0a872384e76621f6a9055d02f1b02",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 27,
+      "title": "fix(format): allow calls with partial arguments (#198)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/27",
+      "evidence": "chore",
+      "label": "fix",
+      "final": "fix",
+      "disagreement": false,
+      "beforeSha": "287013a79ec0a872384e76621f6a9055d02f1b02",
+      "afterSha": "856e62ee0982fc2ca0438137d5372e995d9425e8",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    }
+  ],
+  "disagreements": [],
+  "excludedReleasePrs": [
+    24
+  ],
+  "notOnMainPrs": [],
+  "reason": "4.1.0 -> 4.1.1: fix from #27; 1 crew release PR(s) excluded (#24)"
+}

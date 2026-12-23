@@ -1,0 +1,66 @@
+{
+  "baseTag": "v1.1.3",
+  "currentVersion": "1.1.3",
+  "nextVersion": "2.0.0",
+  "prs": [
+    {
+      "number": 14,
+      "title": "build: update exports (#164)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/14",
+      "evidence": "chore",
+      "label": "chore",
+      "final": "chore",
+      "disagreement": false,
+      "beforeSha": "eaa0b46dcaa30541882db7b22f4311444ed9891e",
+      "afterSha": "05afbf8f3089777f0e53db7baf23b058aa644233",
+      "apiDiff": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "number": 15,
+      "title": "feat: add `posix` and `win32` exports to match `node:path` (#193)",
+      "url": "https://github.com/Thirumurugan-12/pathe/pull/15",
+      "evidence": "breaking",
+      "label": "feature",
+      "final": "breaking",
+      "disagreement": true,
+      "beforeSha": "05afbf8f3089777f0e53db7baf23b058aa644233",
+      "afterSha": "3aa2829404d04b1dde5b0f4a9330173dfa9f8258",
+      "apiDiff": {
+        "classification": "breaking",
+        "removed": [],
+        "added": [
+          "Pathe",
+          "posix",
+          "win32"
+        ],
+        "changed": [
+          {
+            "name": "default",
+            "compatible": false,
+            "decidedBy": "text",
+            "reason": "kind changed from namespace to unknown",
+            "before": "namespace { basename: variable any; delimiter: variable any; dirname: variable any; extname: variable any; format: variable any; isAbsolute: variable any; join: variable any; normalize: variable any; normalizeString: (string, boolean) => string; parse: variable any; relative: variable any; resolve: variable any; sep: variable any; toNamespacedPath: variable any }",
+            "after": ""
+          }
+        ]
+      }
+    }
+  ],
+  "disagreements": [
+    {
+      "number": 15,
+      "title": "feat: add `posix` and `win32` exports to match `node:path` (#193)",
+      "label": "feature",
+      "evidence": "breaking",
+      "explanation": "labelled feature, but the code changes `default`, adds `Pathe`, `posix`, `win32`: breaking"
+    }
+  ],
+  "excludedReleasePrs": [],
+  "notOnMainPrs": [],
+  "reason": "1.1.3 -> 2.0.0: breaking from #15; 1 label(s) overruled by API evidence"
+}

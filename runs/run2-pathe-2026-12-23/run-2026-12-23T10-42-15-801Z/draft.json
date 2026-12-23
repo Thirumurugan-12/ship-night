@@ -1,0 +1,10 @@
+{
+  "version": "4.1.2",
+  "branch": "release/v4.1.2",
+  "worktree": "/Users/thiru/.ship-night/work/Thirumurugan-12_pathe/worktrees/v4.1.2",
+  "commitSha": "1c88a8683ae3ebcf479fee27197bac87a50e8f5e",
+  "tirion": {
+    "sessionId": "sess_d5e87dec2dacaa04",
+    "summary": "I've prepared release v4.1.2 and changed only `CHANGELOG.md` and `package.json`.\n\n- **`CHANGELOG.md`:** there's a new `## v4.1.2` section above `## v4.1.1`, with the compare-changes link from v4.1.1 to v4.1.2. It has one group, `### 🩹 Fixes`, with this bullet:\n  `- **extname:** Handle inputs ending with dot (#203) ([#29](https://github.com/Thirumurugan-12/pathe/pull/29))`\n  Older sections are unchanged.\n- **`package.json`:** `\"version\"` is now `\"4.1.2\"` and nothing else in the file changed. Reading the file back with `node` printed `4.1.2`.\n\nThe only PR, #29, is classified as a fix, so the section has no breaking changes, enhancements or chore groups. I wrote the bullet the same way as the existing ones: the PR title's scope in bold and the description starting with a capital letter."
+  }
+}
