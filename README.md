@@ -387,7 +387,7 @@ Building Ship Night itself:
 | | |
 |---|---|
 | Tirion sessions that wrote the code | 29, each named in a commit message (stages 1-3, every fix, the backtest, and this docs pass; 28 before this docs pass). Count: `git log --format=%B \| grep -o 'sess_[0-9a-f]\{16\}' \| sort -u \| wc -l` |
-| SonarQube Cloud, project `Thirumurugan-12_ship-night`, analysis of `0d2e152` (2026-12-23T09:37:59Z) | quality gate OK; 21,159 lines of code; 0 bugs, 0 vulnerabilities, 0 code smells, 0 security hotspots; 2.7% duplication; 0 open issues |
+| SonarQube Cloud, project `Thirumurugan-12_ship-night`, analysis of `0d2e152` (2026-12-23T09:37:59Z) | quality gate OK; 21,159 lines of code; 0 bugs, 0 vulnerabilities, 0 code smells, 0 security hotspots; 2.7% duplication; 0 open issues. The analysis of `caff630` then flagged 4 shell style issues (rule S7688, `[` instead of `[[`) in `runs/run2-pathe-2026-12-23/supervise.sh`, the operator script copied unchanged into the evidence; [`.sonarcloud.properties`](.sonarcloud.properties) now excludes `runs/**/*.sh` from analysis rather than editing the evidence |
 | SonarQube issues on tonight's code | the analysis of `6c665f5` reported 11 issues (rule S8786, regexes with super-linear backtracking; the gate stayed OK). Tirion fixed all 11 in `65aefc5` (sess_8d4fc197e4416811), with no suppressions; the next analysis shows 0 issues. Earlier, S7727/S1529 turned the gate red (bug 9) |
 | Tests | 529 passing in 35 files (vitest, `npm test`), at `0d2e152`; coverage 95.19% lines, 90.49% branches, 97.51% functions |
 
