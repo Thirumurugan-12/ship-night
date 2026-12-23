@@ -17,7 +17,7 @@ export interface ApiChange {
   extension: boolean;
   /**
    * How `compatible` was decided: `text` is the cheap signature-text rule (only appended optional
-   * parameters are compatible), `checker` the TypeScript assignability probe in `check.ts`.
+   * parameters, and namespaces that only gained members, are compatible), `checker` the TypeScript assignability probe in `check.ts`.
    */
   decidedBy: 'checker' | 'text';
   /** Why: the checker's diagnostics, or why the text rule had to decide. */
@@ -71,6 +71,53 @@ export function isCompatibleChange(before: ApiEntry, after: ApiEntry): boolean {
   );
 }
 
+export interface TextDecision {
+  compatible: boolean;
+  extension: boolean;
+  reason?: string;
+}
+
+/**
+ * A namespace -> namespace change, judged member by member: compatible when every member present
+ * before is still present with an identical signature text (consumers can only read members that
+ * existed), and an extension when it gained members. A removed member or a changed member signature
+ * is breaking: a member's compatibility is not provable from text alone. `undefined` when either
+ * side is not a plain namespace with known members.
+ */
+export function namespaceChange(before: ApiEntry, after: ApiEntry): TextDecision | undefined {
+  if (before.kind !== 'namespace' || after.kind !== 'namespace' || !before.members || !after.members) {
+    return undefined;
+  }
+  const afterMembers = new Map(after.members.map((member) => [member.name, member.signature]));
+  const removed = before.members.filter((member) => !afterMembers.has(member.name)).map((member) => member.name);
+  const changed = before.members
+    .filter((member) => afterMembers.has(member.name) && afterMembers.get(member.name) !== member.signature)
+    .map((member) => member.name);
+  if (removed.length > 0 || changed.length > 0) {
+    const parts = [
+      removed.length > 0 ? `removed ${removed.join(', ')}` : '',
+      changed.length > 0 ? `changed ${changed.join(', ')}` : '',
+    ].filter(Boolean);
+    return { compatible: false, extension: false, reason: `namespace members ${parts.join('; ')}: breaking` };
+  }
+  const added = after.members.length - before.members.length;
+  return {
+    compatible: true,
+    extension: added > 0,
+    reason: added > 0 ? 'namespace only gained members: compatible extension' : 'namespace members unchanged',
+  };
+}
+
+/** The text rule for one changed entry: the namespace member rule, else `isCompatibleChange`. */
+export function decideChangeByText(before: ApiEntry, after: ApiEntry): TextDecision {
+  const namespace = namespaceChange(before, after);
+  if (namespace) {
+    return namespace;
+  }
+  const compatible = isCompatibleChange(before, after);
+  return { compatible, extension: compatible };
+}
+
 function classify(removed: number, added: number, changed: readonly ApiChange[]): ApiClassification {
   if (removed > 0 || changed.some((change) => !change.compatible)) {
     return 'breaking';
@@ -88,8 +135,8 @@ export function compareApi(before: readonly ApiEntry[], after: readonly ApiEntry
     if (!original || (original.kind === entry.kind && original.signature === entry.signature)) {
       return [];
     }
-    const compatible = isCompatibleChange(original, entry);
-    return [{ name: entry.name, before: original, after: entry, compatible, extension: compatible, decidedBy: 'text' }];
+    const decision = decideChangeByText(original, entry);
+    return [{ name: entry.name, before: original, after: entry, ...decision, decidedBy: 'text' }];
   });
   return { removed, added, changed, classification: classify(removed.length, added.length, changed) };
 }

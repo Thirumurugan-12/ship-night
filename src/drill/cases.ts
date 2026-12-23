@@ -461,4 +461,95 @@ export function resolveURL(base: string, ...inputs: string[]): string {
     expected: 'major',
     reason: 'the label and the code agree: an exported function was removed',
   },
+  {
+    id: 'D24',
+    title: 'namespace re-export, docs-only change (the real pathe case)',
+    label: 'docs: fix typo',
+    files: {
+      'path.ts': `export function basename(input: string): string {
+  return input.split('/').pop() ?? '';
+}
+
+export function dirname(input: string): string {
+  return input.split('/').slice(0, -1).join('/') || '.';
+}
+`,
+    },
+    before: `// Re-exports the path helpers, also as the defualt namespace.
+export * from './path';
+export * as default from './path';
+`,
+    after: `// Re-exports the path helpers, also as the default namespace.
+export * from './path';
+export * as default from './path';
+`,
+    labelBump: 'none',
+    expected: 'none',
+    reason: 'the default namespace has identical members on both sides, wherever each checkout lives: nothing to release',
+  },
+  {
+    id: 'D25',
+    title: 'namespace re-export gains a function (the real pathe feat case)',
+    label: 'feat: add extname',
+    // Drill files are shared by both sides, so the grown path module is its own file, `path-next.ts`.
+    files: {
+      'path.ts': `export function basename(input: string): string {
+  return input.split('/').pop() ?? '';
+}
+
+export function dirname(input: string): string {
+  return input.split('/').slice(0, -1).join('/') || '.';
+}
+`,
+      'path-next.ts': `export * from './path';
+
+export function extname(input: string): string {
+  const index = input.lastIndexOf('.');
+  return index === -1 ? '' : input.slice(index);
+}
+`,
+    },
+    before: `export * from './path';
+export * as default from './path';
+`,
+    after: `export * from './path-next';
+export * as default from './path-next';
+`,
+    labelBump: 'minor',
+    expected: 'minor',
+    reason: 'the default namespace keeps every member unchanged and gains extname: a compatible extension, a feature',
+  },
+  {
+    id: 'D26',
+    title: 'namespace member type widened to a node type (the real pathe sep case)',
+    label: 'fix: type sep as path.sep',
+    // pathe's temp checkouts have no node_modules, so `typeof path.sep` was `any` there. `node:path`
+    // would resolve through this repo's @types/node, so an uninstalled module stands in for it.
+    // Drill files are shared by both sides, so the typed module is its own file.
+    files: {
+      'path.ts': `export const sep = '/';
+
+export function basename(input: string): string {
+  return input.split('/').pop() ?? '';
+}
+`,
+      'path-next.ts': `import type path from 'uninstalled-node-path-types';
+
+export const sep: typeof path.sep = '/';
+
+export function basename(input: string): string {
+  return input.split('/').pop() ?? '';
+}
+`,
+    },
+    before: `export * from './path';
+export * as default from './path';
+`,
+    after: `export * from './path-next';
+export * as default from './path-next';
+`,
+    labelBump: 'patch',
+    expected: 'patch',
+    reason: 'sep is proven compatible at top level and the default namespace holds that same export: the fix label stands',
+  },
 ];

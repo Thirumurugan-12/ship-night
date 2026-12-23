@@ -26,6 +26,17 @@ export interface ApiEntry {
   signature: string;
   /** The call signatures of a function, used to spot compatible extensions. */
   callSignatures: ApiCallSignature[];
+  /**
+   * The members of a namespace (kind exactly `namespace`, not circular), sorted as in `signature`,
+   * so a change can be judged member by member: see `namespaceChange` in `compare.ts`.
+   */
+  members?: ApiNamespaceMember[];
+}
+
+export interface ApiNamespaceMember {
+  name: string;
+  /** The member's normalized signature, as for a top-level export. */
+  signature: string;
 }
 
 export const DEFAULT_ENTRY = 'src/index.ts';
@@ -46,15 +57,48 @@ const KIND_FLAGS: readonly [ts.SymbolFlags, ApiKind][] = [
 ];
 
 /**
- * Collapses whitespace, drops `import("/abs/path").` and rewrites unique-symbol keys such as
+ * Collapses whitespace, drops `import("/abs/path").`, makes any remaining `import("/abs/path")` reference
+ * machine-independent (see {@link stripImportPaths}) and rewrites unique-symbol keys such as
  * `__@name@123` (the id differs per program) to `[name]`, so the same type prints the same in any checkout.
  */
-function normalize(text: string): string {
-  return text
-    .replace(/import\("[^"]*"\)\./g, '')
+export function normalize(text: string): string {
+  return stripImportPaths(text.replace(/import\("[^"]*"\)\./g, ''))
     .replace(/__@(\w+)@\d+/g, '[$1]')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+const IMPORT_OPEN = 'import("';
+
+/**
+ * Rewrites the absolute path in every `import("<path>")` reference, e.g. `typeof import("/tmp/x/src/path")`,
+ * to the part from its last `src/` segment on (`src/path`), or to its last segment when it has no `src/`.
+ * Each side of a diff is checked out in a different temp directory, so the absolute prefix never matches.
+ * Plain string scanning, no regex, so there is no backtracking to worry about.
+ */
+function stripImportPaths(text: string): string {
+  let result = '';
+  let from = 0;
+  for (;;) {
+    const open = text.indexOf(IMPORT_OPEN, from);
+    const start = open + IMPORT_OPEN.length;
+    const close = open === -1 ? -1 : text.indexOf('"', start);
+    if (close === -1) {
+      return result + text.slice(from);
+    }
+    result += text.slice(from, start) + relativeModulePath(text.slice(start, close));
+    from = close;
+  }
+}
+
+function relativeModulePath(path: string): string {
+  const slashed = path.replaceAll('\\', '/');
+  const absolute = slashed.startsWith('/') || (slashed.length > 2 && slashed[1] === ':' && slashed[2] === '/');
+  if (!absolute) {
+    return path;
+  }
+  const src = slashed.lastIndexOf('/src/');
+  return src === -1 ? slashed.slice(slashed.lastIndexOf('/') + 1) : slashed.slice(src + 1);
 }
 
 /**
@@ -82,7 +126,7 @@ export function extractApi(dir: string, entry: string = DEFAULT_ENTRY): ApiEntry
   }
   return checker
     .getExportsOfModule(moduleSymbol)
-    .map((exported) => describeExport(checker, exported))
+    .map((exported) => describeExport(checker, exported, new Set()))
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -90,20 +134,25 @@ function resolveAlias(checker: ts.TypeChecker, symbol: ts.Symbol): ts.Symbol {
   return hasFlag(symbol.flags, ts.SymbolFlags.Alias) ? checker.getAliasedSymbol(symbol) : symbol;
 }
 
-function describeExport(checker: ts.TypeChecker, exported: ts.Symbol): ApiEntry {
+/** `seen` holds the namespaces being described, so a namespace that (re-)exports itself does not recurse forever. */
+function describeExport(checker: ts.TypeChecker, exported: ts.Symbol, seen: ReadonlySet<ts.Symbol>): ApiEntry {
   const symbol = resolveAlias(checker, exported);
   const kinds = KIND_FLAGS.filter(([flag]) => hasFlag(symbol.flags, flag)).map(([, kind]) => kind);
   const callSignatures = kinds.includes('function') ? functionSignatures(checker, symbol) : [];
-  const parts = kinds.map((kind) => describeKind(checker, symbol, kind));
+  const members = kinds.includes('namespace') ? namespaceMembers(checker, symbol, seen) : undefined;
+  const parts = kinds.map((kind) =>
+    kind === 'namespace' ? formatNamespace(members) : describeKind(checker, symbol, kind),
+  );
   return {
     name: exported.getName(),
     kind: kinds.join('+') || 'unknown',
     signature: normalize(parts.join(' & ')),
     callSignatures,
+    ...(members !== undefined && kinds.length === 1 ? { members } : {}),
   };
 }
 
-function describeKind(checker: ts.TypeChecker, symbol: ts.Symbol, kind: ApiKind): string {
+function describeKind(checker: ts.TypeChecker, symbol: ts.Symbol, kind: Exclude<ApiKind, 'namespace'>): string {
   switch (kind) {
     case 'function':
       return functionSignatures(checker, symbol).map(formatCallSignature).join(' & ');
@@ -116,9 +165,32 @@ function describeKind(checker: ts.TypeChecker, symbol: ts.Symbol, kind: ApiKind)
     case 'enum':
       return describeEnum(checker, symbol);
     case 'variable':
-    case 'namespace':
       return `${kind} ${typeText(checker, checker.getTypeOfSymbol(symbol))}`;
   }
+}
+
+/**
+ * A namespace (`export * as ns from './m'`, `export namespace ns {}`) as its sorted members, each
+ * `name: <signature>` described like a top-level export. `typeToString` would print
+ * `typeof import("<absolute path>")`, which differs between any two checkouts. Any added, removed or
+ * changed member changes the text. `undefined` for a namespace that (re-)exports itself.
+ */
+function namespaceMembers(checker: ts.TypeChecker, symbol: ts.Symbol, seen: ReadonlySet<ts.Symbol>): ApiNamespaceMember[] | undefined {
+  if (seen.has(symbol)) {
+    return undefined;
+  }
+  const inner = new Set(seen).add(symbol);
+  return checker
+    .getExportsOfModule(symbol)
+    .map((member) => describeExport(checker, member, inner))
+    .map((entry) => ({ name: entry.name, signature: entry.signature }))
+    .sort((a, b) => memberText(a).localeCompare(memberText(b)));
+}
+
+const memberText = (member: ApiNamespaceMember): string => `${member.name}: ${member.signature}`;
+
+function formatNamespace(members: readonly ApiNamespaceMember[] | undefined): string {
+  return members === undefined ? 'namespace <circular>' : `namespace { ${members.map(memberText).join('; ')} }`;
 }
 
 function typeText(checker: ts.TypeChecker, type: ts.Type, extraFlags: ts.TypeFormatFlags = 0): string {

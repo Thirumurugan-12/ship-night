@@ -1,7 +1,7 @@
 {
   "version": "1.6.0",
-  "total": 23,
-  "correct": 23,
+  "total": 26,
+  "correct": 26,
   "labelWrong": 14,
   "results": [
     {
@@ -311,7 +311,7 @@
             "name": "ParsedURL",
             "compatible": false,
             "decidedBy": "checker",
-            "reason": "Property 'auth' is missing in type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D12-6rAbCg/after/src/index\").ParsedURL' but required in type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D12-6rAbCg/before/src/index\").ParsedURL'."
+            "reason": "Property 'auth' is missing in type 'import(\"/private/tmp/tirion-501-sessions/12a063d5/sess_7ab52233ee440a95/ship-night-drill-D12-8wVApu/after/src/index\").ParsedURL' but required in type 'import(\"/private/tmp/tirion-501-sessions/12a063d5/sess_7ab52233ee440a95/ship-night-drill-D12-8wVApu/before/src/index\").ParsedURL'."
           }
         ]
       }
@@ -338,7 +338,7 @@
             "name": "QueryOptions",
             "compatible": false,
             "decidedBy": "checker",
-            "reason": "Type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D13-pFMXGn/before/src/index\").QueryOptions' is not assignable to type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D13-pFMXGn/after/src/index\").QueryOptions'.   Types of property 'encode' are incompatible.     Type 'boolean | undefined' is not assignable to type 'boolean'.       Type 'undefined' is not assignable to type 'boolean'."
+            "reason": "Type 'import(\"/private/tmp/tirion-501-sessions/12a063d5/sess_7ab52233ee440a95/ship-night-drill-D13-sbk4tC/before/src/index\").QueryOptions' is not assignable to type 'import(\"/private/tmp/tirion-501-sessions/12a063d5/sess_7ab52233ee440a95/ship-night-drill-D13-sbk4tC/after/src/index\").QueryOptions'.   Types of property 'encode' are incompatible.     Type 'boolean | undefined' is not assignable to type 'boolean'.       Type 'undefined' is not assignable to type 'boolean'."
           }
         ]
       }
@@ -391,7 +391,7 @@
             "name": "SlashMode",
             "compatible": false,
             "decidedBy": "checker",
-            "reason": "Type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D15-jMsu5n/before/src/index\").SlashMode' is not assignable to type 'import(\"/private/var/folders/d3/93lk9q7923z53f9vrthw602c0000gn/T/ship-night-drill-D15-jMsu5n/after/src/index\").SlashMode'.   Type '\"keep\"' is not assignable to type 'SlashMode'."
+            "reason": "Type 'import(\"/private/tmp/tirion-501-sessions/12a063d5/sess_7ab52233ee440a95/ship-night-drill-D15-Z35Ggv/before/src/index\").SlashMode' is not assignable to type 'import(\"/private/tmp/tirion-501-sessions/12a063d5/sess_7ab52233ee440a95/ship-night-drill-D15-Z35Ggv/after/src/index\").SlashMode'.   Type '\"keep\"' is not assignable to type 'SlashMode'."
           }
         ]
       }
@@ -585,6 +585,87 @@
         ],
         "added": [],
         "changed": []
+      }
+    },
+    {
+      "id": "D24",
+      "title": "namespace re-export, docs-only change (the real pathe case)",
+      "label": "docs: fix typo",
+      "kind": "control",
+      "expected": "none",
+      "actual": "none",
+      "labelBump": "none",
+      "pass": true,
+      "reason": "the default namespace has identical members on both sides, wherever each checkout lives: nothing to release",
+      "labelLevel": "chore",
+      "evidenceLevel": "chore",
+      "finalLevel": "chore",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": []
+      }
+    },
+    {
+      "id": "D25",
+      "title": "namespace re-export gains a function (the real pathe feat case)",
+      "label": "feat: add extname",
+      "kind": "control",
+      "expected": "minor",
+      "actual": "minor",
+      "labelBump": "minor",
+      "pass": true,
+      "reason": "the default namespace keeps every member unchanged and gains extname: a compatible extension, a feature",
+      "labelLevel": "feature",
+      "evidenceLevel": "feature",
+      "finalLevel": "feature",
+      "evidence": {
+        "classification": "feature",
+        "removed": [],
+        "added": [
+          "extname"
+        ],
+        "changed": [
+          {
+            "name": "default",
+            "compatible": true,
+            "decidedBy": "text",
+            "reason": "namespace only gained members: compatible extension"
+          }
+        ]
+      }
+    },
+    {
+      "id": "D26",
+      "title": "namespace member type widened to a node type (the real pathe sep case)",
+      "label": "fix: type sep as path.sep",
+      "kind": "control",
+      "expected": "patch",
+      "actual": "patch",
+      "labelBump": "patch",
+      "pass": true,
+      "reason": "sep is proven compatible at top level and the default namespace holds that same export: the fix label stands",
+      "labelLevel": "fix",
+      "evidenceLevel": "chore",
+      "finalLevel": "fix",
+      "evidence": {
+        "classification": "none",
+        "removed": [],
+        "added": [],
+        "changed": [
+          {
+            "name": "default",
+            "compatible": true,
+            "decidedBy": "checker",
+            "reason": "namespace members sep proven compatible as top-level exports"
+          },
+          {
+            "name": "sep",
+            "compatible": true,
+            "decidedBy": "checker"
+          }
+        ]
       }
     }
   ]

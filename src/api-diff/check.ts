@@ -18,7 +18,12 @@ import { hasFlag } from './flags.js';
  * - interface / type alias: assignable in both directions, because users both read and construct
  *   these types. A generic interface or alias (on either side) is not probed: it stays with the
  *   text rule, i.e. breaking, since instantiating its parameters with `any` would hide real changes.
- * - class, enum, namespace, merged declarations, kind changes and names that are not identifiers:
+ * - namespace: the text member rule (`namespaceChange` in `compare.ts`): compatible, and an
+ *   extension, when every member present before is present after with an identical signature text;
+ *   breaking when a member was removed or a member's signature changed, unless every changed
+ *   member is also a top-level export (same name, same before/after text) the checker proved
+ *   compatible: then the namespace is compatible too, `decidedBy: 'checker'`.
+ * - class, enum, merged declarations, kind changes and names that are not identifiers:
  *   the text rule (breaking unless identical).
  * A probed name is compatible iff its line has no diagnostics. A compatible change is an extension
  * (feature evidence) only if it accepts more arguments or its type gained properties; one that only
@@ -62,7 +67,7 @@ const FIRST_PROBE_LINE = 2;
 
 /** Keeps the text decision for `change` and records why the checker did not decide it. */
 export function decideByText(change: ApiChange, reason: string): ApiChange {
-  return { ...change, extension: change.compatible, decidedBy: 'text', reason };
+  return { ...change, extension: change.compatible && change.extension, decidedBy: 'text', reason };
 }
 
 function probeMode(change: ApiChange): ProbeMode | string {
@@ -71,6 +76,9 @@ function probeMode(change: ApiChange): ProbeMode | string {
   }
   if (!IDENTIFIER.test(change.name)) {
     return 'export name is not an identifier';
+  }
+  if (change.after.kind === 'namespace' && change.reason !== undefined) {
+    return change.reason;
   }
   if (VALUE_KINDS.has(change.after.kind)) {
     return 'value';
@@ -230,7 +238,52 @@ export function checkChanges(input: CheckInput): ApiChange[] {
       decided.set(probe.change, result);
     }
   });
-  return input.changes.map((change) => decided.get(change) ?? change);
+  const results = input.changes.map((change) => decided.get(change) ?? change);
+  return results.map((change) => namespaceByMembers(change, results) ?? change);
+}
+
+/**
+ * A namespace whose members are the same symbols as top-level exports (`export * from './m'` next
+ * to `export * as ns from './m'`) changes exactly when those exports do. When the only problem the
+ * text rule found is changed members, and each changed member has a top-level change of the same
+ * name with the same before/after signature text that the checker proved compatible, the namespace
+ * is compatible too (an extension if it gained members). Removed members, or a changed member with
+ * no such proof, keep the text decision. `undefined` when this does not apply.
+ */
+function namespaceByMembers(change: ApiChange, changes: readonly ApiChange[]): ApiChange | undefined {
+  const { before, after } = change;
+  if (change.compatible || before.kind !== 'namespace' || after.kind !== 'namespace' || !before.members || !after.members) {
+    return undefined;
+  }
+  const afterMembers = new Map(after.members.map((member) => [member.name, member.signature]));
+  if (before.members.some((member) => !afterMembers.has(member.name))) {
+    return undefined;
+  }
+  const changed = before.members.filter((member) => afterMembers.get(member.name) !== member.signature);
+  if (changed.length === 0) {
+    return undefined;
+  }
+  const proven = changed.every((member) =>
+    changes.some(
+      (topLevel) =>
+        topLevel.name === member.name &&
+        topLevel.decidedBy === 'checker' &&
+        topLevel.compatible &&
+        topLevel.before.signature === member.signature &&
+        topLevel.after.signature === afterMembers.get(member.name),
+    ),
+  );
+  if (!proven) {
+    return undefined;
+  }
+  const names = changed.map((member) => member.name).join(', ');
+  return {
+    ...change,
+    compatible: true,
+    extension: after.members.length > before.members.length,
+    decidedBy: 'checker',
+    reason: `namespace members ${names} proven compatible as top-level exports`,
+  };
 }
 
 function probeAll(entries: { before: string; after: string }, probes: readonly Probe[]): ApiChange[] {
