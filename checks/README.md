@@ -46,6 +46,7 @@ This is a diff and file analyser. It does not run the tests, and it cannot see i
 - **Mocks that make a test meaningless.** A new `vi.mock` of the module under test, or a fixture that always returns the expected value, is a real weakening and this Check passes it. (This is the next Check to write, not a bug in this one.)
 - **Assertions in a language or framework it does not parse per test.** It understands JavaScript/TypeScript, Python, Go and Ruby test files well enough to count assertions per named test, and treats anything else as one file-level pseudo-test. That still catches deletions and skip markers, but not per-test gutting.
 - **A weakening spread across two pull requests.** It compares one pull request against its base, by design.
+- **A test file that is only renamed or moved.** Git reports that as a rename with no content change, so there is no diff to read and the Check passes.
 - **A repo where the base commit is not available** (a shallow clone with no history). It says so and passes rather than blocking.
 
 ### The one false positive to expect
