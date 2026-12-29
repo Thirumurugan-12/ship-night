@@ -1,0 +1,13 @@
+version: 1
+environment:
+  packages: [git, python-3.13]
+checks:
+  test-integrity:
+    cmd: [python3, checks/test_integrity.py]
+    timeout: 5m
+    description: >-
+      Fails when a pull request weakens the tests instead of deleting them:
+      a skip marker added, an assertion removed or replaced by a tautology,
+      an assertion swallowed by try/except, a test body gutted while its name
+      stays, a test removed, or the runner told to ignore failures. Pure diff
+      and file analysis, so it runs in the sealed VM with no network.

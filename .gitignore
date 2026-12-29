@@ -14,3 +14,5 @@ runs/.lock
 .omega/
 work/
 state/
+__pycache__/
+*.pyc
