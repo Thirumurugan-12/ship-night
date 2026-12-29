@@ -15,6 +15,8 @@ describe('parseSemver', () => {
 
   it('round-trips through formatSemver', () => {
     expect(formatSemver(parseSemver('v3.1.0-beta.2'))).toBe('3.1.0-beta.2');
+    // Build metadata is not part of a version's identity, so it is dropped on the way out.
+    expect(formatSemver(parseSemver('1.2.3+build.7'))).toBe('1.2.3');
   });
 });
 
