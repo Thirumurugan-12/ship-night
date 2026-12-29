@@ -110,7 +110,7 @@ ASSERT_RES = [
 # Assertions that prove nothing about a value.
 TAUTOLOGY_RES = [
     re.compile(r"expect\s*\(\s*(?:true|false|1|0|['\"][^'\"]*['\"]|\{\}|\[\])\s*\)\s*\.\s*not\.\s*to\w+\s*\("),
-    re.compile(r"expect\s*\(\s*[^)]*\)\s*\.\s*(?:toBeTruthy|toBeDefined|not\.toBeNull|not\.toBeUndefined)\s*\(\s*\)"),
+    re.compile(r"expect\s*\(.*\)\s*\.\s*(?:toBeTruthy|toBeDefined|not\.toBeNull|not\.toBeUndefined)\s*\(\s*\)"),
     re.compile(r"expect\s*\(\s*(true|false|1|0)\s*\)\s*\.\s*toBe\s*\(\s*(true|false|1|0)\s*\)"),
     re.compile(r"assert\s+(True|1|not None)\s*(,|$)"),
     re.compile(r"assertTrue\s*\(\s*(True|1)\s*\)"),
