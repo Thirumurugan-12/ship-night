@@ -31,7 +31,7 @@ ALLOWLIST = ".chainguard/test-integrity.allow"
 
 RULES = {
     "TI001": "skip marker added",
-    "TI002": "assertion deleted",
+    "TI002": "assertions removed",
     "TI003": "assertion replaced by a tautology",
     "TI004": "assertion swallowed by try/except",
     "TI005": "test body gutted",
@@ -411,6 +411,8 @@ def analyse_census(path, base_text, head_text, findings):
         now = after[name]
         if was >= 1 and now == 0:
             findings.append(Finding("TI005", path, line_of(name), f"test '{name}' keeps its name and loses all {was} assertion(s)", ""))
+        elif was >= 2 and now < was:
+            findings.append(Finding("TI002", path, line_of(name), f"test '{name}' went from {was} assertions to {now}", ""))
 
 
 # --------------------------------------------------------------------- main

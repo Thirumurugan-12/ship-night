@@ -128,6 +128,34 @@ class Rules(unittest.TestCase):
         weakened = PY_BASE.replace("    assert result == 90\n    assert result < 100\n", "")
         self.check({"tests/test_cart.py": PY_BASE}, weakened, "tests/test_cart.py", "TI002")
 
+    def test_assertions_halved(self):
+        weakened = JS_BASE.replace(
+            "  expect(result).toBe(90);\n  expect(result).toBeLessThan(100);\n",
+            "  expect(result).toBe(90);\n",
+        )
+        repo = Repo({"tests/cart.test.ts": JS_BASE})
+        try:
+            repo.write("tests/cart.test.ts", weakened)
+            repo.commit()
+            code, out = repo.run()
+            self.assertEqual(code, 1, out)
+            self.assertIn("went from 2 assertions to 1", out)
+        finally:
+            repo.close()
+
+    def test_allowlist_silences_a_path(self):
+        repo = Repo({"tests/cart.test.ts": JS_BASE, "tests/vendor/legacy.test.ts": JS_BASE})
+        try:
+            repo.write("tests/vendor/legacy.test.ts", JS_BASE.replace('it("rejects', 'it.skip("rejects'))
+            repo.write(".chainguard/test-integrity.allow",
+                       "# vendored suite we do not own\ntests/vendor/*.test.ts\n")
+            repo.commit()
+            code, out = repo.run()
+            self.assertEqual(code, 0, out)
+            self.assertIn("allowlist", out)
+        finally:
+            repo.close()
+
     def test_stronger_passes(self):
         repo = Repo({"tests/cart.test.ts": JS_BASE})
         try:
