@@ -1,0 +1,9 @@
+# Copy this file to .chainguard/test-integrity.allow to accept a weakening on purpose.
+# One glob per line, matched against the path in the diff. "#" starts a comment,
+# so every exception carries its reason next to it.
+#
+# Vendored suite we do not own and cannot change:
+# tests/vendor/*.test.ts
+#
+# Generated from the OpenAPI schema, regenerated on every release:
+# tests/generated/**
